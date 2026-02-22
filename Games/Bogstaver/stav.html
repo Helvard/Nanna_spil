@@ -566,6 +566,8 @@ function startGame() {
   wordIndex = 0;
   queue     = shuffle([...WORDS]).slice(0, 8); // 8 ord per runde
   loadWord();
+  // Intro-sekvens: "Hej Nanna" → "Det første bogstav" → første bogstav
+  playSequence(SND.hej(), SND.foersteBog(), SND.letter(queue[0].word[0]));
 }
 
 function loadWord() {
@@ -599,6 +601,11 @@ function loadWord() {
   renderTiles(letters);
 
   btnDelete.disabled = true;
+
+  // Hint-lyd for alle ord efter det første (første ord håndteres i startGame)
+  if (wordIndex > 0) {
+    setTimeout(() => playSequence(SND.foersteBog(), SND.letter(currentWord.word[0])), 400);
+  }
 }
 
 // ── Lav flisebogstaver: ordets bogstaver + 2-3 distraktorer ──
@@ -663,10 +670,11 @@ function onTileClick(tileEl, letter, tileIdx) {
   slots[nextEmpty] = letter;
   usedTileIdxs.add(tileIdx);
 
-  // Animér flise
+  // Animér flise + spil bogstavlyd
   tileEl.classList.add('bounce');
   tileEl.addEventListener('animationend', () => tileEl.classList.remove('bounce'), { once: true });
   tileEl.classList.add('used');
+  playSound(SND.letter(letter));
 
   // Opdater slot med drop-animation
   renderSlots();
@@ -721,13 +729,14 @@ async function checkAnswer() {
     correctOverlay.classList.add('show');
     correctOverlay.addEventListener('animationend', () => correctOverlay.classList.remove('show'), { once: true });
     spawnConfetti();
-    await wait(800);
+    await playSound(SND.flot());       // "Det var flot, du har stavet til"
+    playSound(SND.flotNanna());        // "Flot, Nanna" — spilles mens næste ord loader
     wordIndex++;
     loadWord();
   } else {
     wrongOverlay.classList.add('show');
     wrongOverlay.addEventListener('animationend', () => wrongOverlay.classList.remove('show'), { once: true });
-    await wait(700);
+    await playSound(SND.forkert());    // "Ikke helt rigtigt, prøv igen"
     // Nulstil dette ord og prøv igen
     slots        = new Array(currentWord.word.length).fill(null);
     usedTileIdxs = new Set();
@@ -772,7 +781,39 @@ function showEnd() {
   setTimeout(() => spawnConfetti(), 600);
   document.getElementById('end-detail').textContent =
     `Du stavede ${score} ud af ${queue.length} ord rigtigt! 🌟`;
-  setTimeout(() => endScreen.classList.add('show'), 500);
+  setTimeout(() => {
+    endScreen.classList.add('show');
+    playSound(SND.spilleMere());       // "Tryk på prøv igen, hvis du vil spille mere"
+  }, 500);
+}
+
+// ══════════════════════════════════════════════════════
+// LYD
+// ══════════════════════════════════════════════════════
+const SND_BASE     = '../../Lyd_bogstav_spil/';
+const SND_FEEDBACK = SND_BASE + 'Feedback/';
+
+const SND = {
+  letter:      l  => SND_BASE     + encodeURIComponent(l) + '.wav',
+  hej:         () => SND_FEEDBACK + encodeURIComponent('Hej Nanna, du skal stave til') + '.wav',
+  foersteBog:  () => SND_FEEDBACK + encodeURIComponent('Det første bogstav du skal finde er') + '.wav',
+  flot:        () => SND_FEEDBACK + encodeURIComponent('Det var flot, du har stavet til') + '.wav',
+  flotNanna:   () => SND_FEEDBACK + encodeURIComponent('Flot, Nanna') + '.wav',
+  forkert:     () => SND_FEEDBACK + encodeURIComponent('Ikke helt rigtigt, prøv igen') + '.wav',
+  spilleMere:  () => SND_FEEDBACK + encodeURIComponent('Tryk på prøv igen, hvis du vil spille mere') + '.wav',
+};
+
+function playSound(path) {
+  return new Promise(resolve => {
+    const a = new Audio(path);
+    a.onended = resolve;
+    a.onerror = resolve; // aldrig bloker spillet ved manglende fil
+    a.play().catch(resolve);
+  });
+}
+
+async function playSequence(...paths) {
+  for (const p of paths) await playSound(p);
 }
 
 // ══════════════════════════════════════════════════════
