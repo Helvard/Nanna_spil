@@ -15,6 +15,7 @@ RUN if [ -f package-lock.json ]; then npm ci --omit=dev; \
 # Copy web games
 COPY Games/ ./Games/
 COPY paw_patrol/ ./paw_patrol/
+COPY Lyd_bogstav_spil/ ./Lyd_bogstav_spil/
 COPY *.html ./
 
 # Build stage for final image
