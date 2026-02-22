@@ -676,20 +676,16 @@ function onTileClick(tileEl, letter, tileIdx) {
   const nextEmpty = slots.findIndex(s => s === null);
   if (nextEmpty === -1) return;
 
-  // Spil bogstavlyden altid — så barnet lærer bogstavet
-  playSound(SND.letter(letter));
-
-  // Tjek om det er det rigtige bogstav på denne plads
+  // Forkert bogstav — ryst flisen og sig "ikke helt rigtigt, prøv igen"
   if (letter !== currentWord.word[nextEmpty]) {
-    // Forkert — ryst flisen og flash rødt, men placer ikke bogstavet
     tileEl.classList.add('wrong');
     tileEl.addEventListener('animationend', () => tileEl.classList.remove('wrong'), { once: true });
-    wrongOverlay.classList.add('show');
-    wrongOverlay.addEventListener('animationend', () => wrongOverlay.classList.remove('show'), { once: true });
+    playSound(SND.forkert());
     return;
   }
 
-  // Rigtigt bogstav — placer det
+  // Rigtigt bogstav — placer det og spil lyden
+  playSound(SND.letter(letter));
   slots[nextEmpty] = letter;
   usedTileIdxs.add(tileIdx);
 
@@ -703,6 +699,10 @@ function onTileClick(tileEl, letter, tileIdx) {
   // Alle slots fyldt = hele ordet er korrekt
   if (slots.every(s => s !== null)) {
     onWordComplete();
+  } else {
+    // Sig det næste bogstav som hint
+    const nextLetter = currentWord.word[nextEmpty + 1];
+    setTimeout(() => playSound(SND.letter(nextLetter)), 600);
   }
 }
 
