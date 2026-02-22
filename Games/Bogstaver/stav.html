@@ -301,6 +301,16 @@
       40%  { transform: scale(0.85) translateY(4px); }
       100% { transform: scale(1); }
     }
+    .tile.wrong {
+      animation: tileShake 0.4s ease;
+    }
+    @keyframes tileShake {
+      0%,100% { transform: translateX(0); }
+      20%     { transform: translateX(-7px); }
+      40%     { transform: translateX(7px); }
+      60%     { transform: translateX(-4px); }
+      80%     { transform: translateX(4px); }
+    }
 
     /* Farver på fliser — cyklisk */
     .tile-color-0 { background: linear-gradient(135deg, #f1c40f, #e67e22); box-shadow: 0 4px 0 #c9a600; }
@@ -664,25 +674,35 @@ function onTileClick(tileEl, letter, tileIdx) {
 
   // Find næste tomme slot
   const nextEmpty = slots.findIndex(s => s === null);
-  if (nextEmpty === -1) return; // alle slots fyldt
+  if (nextEmpty === -1) return;
 
-  // Placer bogstavet
+  // Spil bogstavlyden altid — så barnet lærer bogstavet
+  playSound(SND.letter(letter));
+
+  // Tjek om det er det rigtige bogstav på denne plads
+  if (letter !== currentWord.word[nextEmpty]) {
+    // Forkert — ryst flisen og flash rødt, men placer ikke bogstavet
+    tileEl.classList.add('wrong');
+    tileEl.addEventListener('animationend', () => tileEl.classList.remove('wrong'), { once: true });
+    wrongOverlay.classList.add('show');
+    wrongOverlay.addEventListener('animationend', () => wrongOverlay.classList.remove('show'), { once: true });
+    return;
+  }
+
+  // Rigtigt bogstav — placer det
   slots[nextEmpty] = letter;
   usedTileIdxs.add(tileIdx);
 
-  // Animér flise + spil bogstavlyd
   tileEl.classList.add('bounce');
   tileEl.addEventListener('animationend', () => tileEl.classList.remove('bounce'), { once: true });
   tileEl.classList.add('used');
-  playSound(SND.letter(letter));
 
-  // Opdater slot med drop-animation
   renderSlots();
   btnDelete.disabled = false;
 
-  // Check: er alle slots fyldt?
+  // Alle slots fyldt = hele ordet er korrekt
   if (slots.every(s => s !== null)) {
-    checkAnswer();
+    onWordComplete();
   }
 }
 
@@ -711,42 +731,23 @@ function deleteLast() {
 }
 
 // ══════════════════════════════════════════════════════
-// CHECK SVAR
+// ORD FULDFØRT (alle bogstaver er rigtige)
 // ══════════════════════════════════════════════════════
-async function checkAnswer() {
+async function onWordComplete() {
   busy = true;
   btnDelete.disabled = true;
 
-  const answer = slots.join('');
-  const correct = answer === currentWord.word;
+  // Markér alle slots som korrekte
+  slotsWrap.querySelectorAll('.letter-slot').forEach(el => el.classList.add('correct'));
 
-  // Markér slots
-  const slotEls = slotsWrap.querySelectorAll('.letter-slot');
-  slotEls.forEach(el => el.classList.add(correct ? 'correct' : 'wrong'));
-
-  if (correct) {
-    score++;
-    correctOverlay.classList.add('show');
-    correctOverlay.addEventListener('animationend', () => correctOverlay.classList.remove('show'), { once: true });
-    spawnConfetti();
-    await playSound(SND.flot());       // "Det var flot, du har stavet til"
-    playSound(SND.flotNanna());        // "Flot, Nanna" — spilles mens næste ord loader
-    wordIndex++;
-    loadWord();
-  } else {
-    wrongOverlay.classList.add('show');
-    wrongOverlay.addEventListener('animationend', () => wrongOverlay.classList.remove('show'), { once: true });
-    await playSound(SND.forkert());    // "Ikke helt rigtigt, prøv igen"
-    // Nulstil dette ord og prøv igen
-    slots        = new Array(currentWord.word.length).fill(null);
-    usedTileIdxs = new Set();
-    busy         = false;
-    // Re-render tiles (ny shuffle)
-    const letters = makeTileLetters(currentWord.word);
-    renderTiles(letters);
-    renderSlots();
-    btnDelete.disabled = true;
-  }
+  score++;
+  correctOverlay.classList.add('show');
+  correctOverlay.addEventListener('animationend', () => correctOverlay.classList.remove('show'), { once: true });
+  spawnConfetti();
+  await playSound(SND.flot());       // "Det var flot, du har stavet til"
+  playSound(SND.flotNanna());        // "Flot, Nanna" — spilles mens næste ord loader
+  wordIndex++;
+  loadWord();
 }
 
 // ══════════════════════════════════════════════════════
