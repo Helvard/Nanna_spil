@@ -14,3 +14,14 @@ services:
       timeout: 10s
       retries: 3
       start_period: 40s
+
+  race-api:
+    build: api
+    volumes:
+      - race-tracks:/tracks
+    expose:
+      - "8000"
+    restart: unless-stopped
+
+volumes:
+  race-tracks:
