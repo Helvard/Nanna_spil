@@ -16,6 +16,10 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     this.shadow = scene.add.image(x, y, 'shadow').setOrigin(0.5, 0.5).setAlpha(0.6);
     this.facing = 'down';
     this.carried = 0;
+    this.carryKey = 'apple';
+    // Lille mellemrumstast over hovedet, når der er noget at gøre, hvor hun står.
+    this.hint = scene.add.image(x, y, 'key_space').setDepth(950).setVisible(false);
+    scene.tweens.add({ targets: this.hint, scale: 1.15, duration: 400, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     this.carryIcons = scene.add.container(x, y - 22);
     this.carryIcons.setDepth(900);
     this.frozen = false;
@@ -49,20 +53,37 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     this.setDepth(this.y);
     this.shadow.setPosition(this.x, this.y - 1).setDepth(this.y - 1);
     this.carryIcons.setPosition(Math.round(this.x), Math.round(this.y - 22));
+    const rows = Math.ceil(this.carried / 5);
+    this.hint.setPosition(Math.round(this.x), Math.round(this.y - 24 - rows * 7));
+  }
+
+  showHint(visible) {
+    this.hint.setVisible(visible && !this.frozen);
   }
 
   get isMoving() {
     return this.body.velocity.lengthSq() > 0;
   }
 
-  addApple() {
+  addItem(key = 'apple') {
+    if (this.carryKey !== key) {
+      this.carried = 0;
+      this.carryKey = key;
+    }
     if (this.carried >= MAX_CARRY) return false;
     this.carried += 1;
     this.drawCarry(true);
     return true;
   }
 
-  clearApples() {
+  // Bruges til broen: hun tager en hel stak planker på én gang.
+  setCarry(n, key) {
+    this.carryKey = key;
+    this.carried = n;
+    this.drawCarry(false);
+  }
+
+  clearCarry() {
     this.carried = 0;
     this.drawCarry(false);
   }
@@ -71,13 +92,14 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
   drawCarry(popLast) {
     this.carryIcons.removeAll(true);
     const perRow = 5;
-    const step = 7;
+    const step = this.carryKey === 'plank' ? 10 : 7;
+    const rowStep = this.carryKey === 'plank' ? 5 : 7;
     for (let i = 0; i < this.carried; i++) {
       const row = Math.floor(i / perRow);
       const col = i % perRow;
       const inRow = Math.min(perRow, this.carried - row * perRow);
       const x = -((inRow - 1) * step) / 2 + col * step;
-      const img = this.scene.add.image(x, -row * step, 'apple');
+      const img = this.scene.add.image(x, -row * rowStep, this.carryKey);
       this.carryIcons.add(img);
       if (popLast && i === this.carried - 1) {
         img.setScale(0);

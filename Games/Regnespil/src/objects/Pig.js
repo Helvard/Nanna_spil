@@ -28,7 +28,7 @@ export default class Pig {
   isNear(px, py) {
     const d1 = Phaser.Math.Distance.Between(px, py, this.deliverPoint.x, this.deliverPoint.y);
     const d2 = Phaser.Math.Distance.Between(px, py, this.homeX, this.homeY + 6);
-    return Math.min(d1, d2) < 24;
+    return Math.min(d1, d2) < 28;
   }
 
   idleWiggle() {

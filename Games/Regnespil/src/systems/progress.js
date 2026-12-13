@@ -1,12 +1,21 @@
 // Fremskridt gemmes kun i browseren på Pi'en (localStorage).
-const KEY = 'regnespil-v1';
+// Version 2: hovedkort med zoner, og 5 destinationer pr. zone.
 
-export const MASTERY_STARS = 5;     // rigtige uden hjælp på niveau 3, før porten åbner
-export const LEVEL_UP_STREAK = 2;   // rigtige i første forsøg i træk for at gå et niveau op
+const KEY = 'regnespil-v2';
+export const DESTINATIONS_PER_ZONE = 5;
+
+// Rækkefølgen af zoner på hovedkortet. built = om zonen findes i spillet endnu.
+export const ZONES = [
+  { id: 'plus', built: true },
+  { id: 'minus', built: false },
+  { id: 'storplus', built: false },
+];
+
+const emptyZone = () => ({ cleared: Array(DESTINATIONS_PER_ZONE).fill(false), celebrated: false });
 
 const DEFAULT = () => ({
-  version: 1,
-  pig: { level: 1, streak: 0, stars: 0, mastered: false },
+  version: 2,
+  zones: Object.fromEntries(ZONES.map((z) => [z.id, emptyZone()])),
 });
 
 export function loadProgress() {
@@ -14,8 +23,15 @@ export function loadProgress() {
     const raw = window.localStorage.getItem(KEY);
     if (!raw) return DEFAULT();
     const data = JSON.parse(raw);
-    if (data.version !== 1 || !data.pig) return DEFAULT();
-    return { ...DEFAULT(), ...data, pig: { ...DEFAULT().pig, ...data.pig } };
+    if (data.version !== 2 || !data.zones) return DEFAULT();
+    const fresh = DEFAULT();
+    for (const z of ZONES) {
+      const saved = data.zones[z.id];
+      if (saved && Array.isArray(saved.cleared)) {
+        fresh.zones[z.id] = { ...emptyZone(), ...saved };
+      }
+    }
+    return fresh;
   } catch (e) {
     console.warn('[Regnespil] Kunne ikke læse fremskridt, starter forfra', e);
     return DEFAULT();
@@ -36,31 +52,22 @@ export function resetProgress() {
   return fresh;
 }
 
-// Opdaterer en aktivitets fremskridt efter et rigtigt svar.
-// firstTry = rigtigt i første forsøg, uden at hjælpen blev slået til.
-// Returnerer hvad der skete, så scenen kan fejre det.
-export function registerCorrect(act, firstTry) {
-  const result = { levelUp: false, star: false, mastered: false };
-  if (!firstTry) {
-    act.streak = 0;
-    return result;
-  }
-  if (act.level < 3) {
-    act.streak += 1;
-    if (act.streak >= LEVEL_UP_STREAK) {
-      act.level += 1;
-      act.streak = 0;
-      result.levelUp = true;
-    }
-    return result;
-  }
-  if (act.stars < MASTERY_STARS) {
-    act.stars += 1;
-    result.star = true;
-    if (act.stars >= MASTERY_STARS && !act.mastered) {
-      act.mastered = true;
-      result.mastered = true;
-    }
-  }
-  return result;
+export function isZoneDone(progress, zoneId) {
+  return progress.zones[zoneId].cleared.every(Boolean);
+}
+
+// En zone er åben, når zonen før den er klaret. Den første er altid åben.
+export function isZoneUnlocked(progress, zoneId) {
+  const i = ZONES.findIndex((z) => z.id === zoneId);
+  if (i <= 0) return true;
+  return isZoneDone(progress, ZONES[i - 1].id);
+}
+
+// Markerer en destination som klaret. Returnerer true, hvis hele zonen dermed blev klaret.
+export function clearDestination(progress, zoneId, index) {
+  const zone = progress.zones[zoneId];
+  const wasDone = zone.cleared.every(Boolean);
+  zone.cleared[index] = true;
+  saveProgress(progress);
+  return !wasDone && zone.cleared.every(Boolean);
 }

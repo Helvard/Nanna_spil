@@ -14,6 +14,26 @@ const PALETTE = {
   E: '#c9bea8', // tom stjerne-fyld
   K: '#3b2a20', // tal (mørk)
   W: '#ffffff',
+  P: '#c98a4b', // planke
+  p: '#e6b27a', // planke-lys
+  q: '#7a4a24', // planke-mørk
+  S: '#9aa3a8', // sten
+  s: '#c9d0d3', // sten-lys
+  t: '#5d666b', // sten-mørk
+  F: '#e8423f', // flag
+  f: '#ff8f6b', // flag-lys
+  w: '#5b3a1e', // stang
+  C: '#a0632e', // kiste
+  c: '#d79a52', // kiste-lys
+  G: '#f2c230', // guld
+  k: '#2e2a26', // tast-kant
+  L: '#8d99a6', // hængelås
+  l: '#c7d0d8',
+  B: '#4fa3d9', // vand
+  v: '#7cc4ee', // vand-lys
+  n: '#3a83b8', // vand-mørk
+  h: '#8a5a2b', // hammer-skaft
+  m: '#9aa3a8', // hammer-hoved
 };
 
 const APPLE = [
@@ -39,6 +59,126 @@ const STAR = [
 ];
 
 const STAR_EMPTY = STAR.map((row) => row.replace(/o/g, 'e').replace(/[Yy]/g, 'E'));
+
+const PLANK = [
+  'qqqqqqqqq',
+  'qpppppppq',
+  'qPPPPPPPq',
+  'qqqqqqqqq',
+];
+
+const STONE = [
+  '...tttttttt...',
+  '..tssssssSSt..',
+  '.tssSSSSSSSSt.',
+  'tsSSSSSSSSSSSt',
+  'tSSSSSSSSSSSSt',
+  'tSSSSSSSSSSSSt',
+  '.tSSSSSSSSSSt.',
+  '..tttttttttt..',
+];
+
+const FLAG = [
+  'wFFFFF..',
+  'wFfffFF.',
+  'wFfFFFFF',
+  'wFFFFFF.',
+  'wFFFF...',
+  'w.......',
+  'w.......',
+  'w.......',
+  'w.......',
+  'w.......',
+  'w.......',
+  'ww......',
+];
+
+const CHEST_CLOSED = [
+  '.qqqqqqqqqqqq.',
+  'qcccccccccccccq',
+  'qCCCCCCCCCCCCq',
+  'qqqqqqGGqqqqqq',
+  'qCCCCCGGCCCCCq',
+  'qCCCCCCCCCCCCq',
+  'qCCCCCCCCCCCCq',
+  'qqqqqqqqqqqqqq',
+].map((r) => r.slice(0, 14));
+
+const CHEST_OPEN = [
+  '.qqqqqqqqqqqq.',
+  'qGGGGGGGGGGGGq',
+  'qGyGGGGGGyGGGq',
+  'qqqqqqqqqqqqqq',
+  'qCCCCCCCCCCCCq',
+  'qCCCCCCCCCCCCq',
+  'qCCCCCCCCCCCCq',
+  'qqqqqqqqqqqqqq',
+];
+
+// Mellemrumstasten, så hun kan se, at der kan trykkes.
+const KEY_SPACE = [
+  '.kkkkkkkkkkkkk.',
+  'kWWWWWWWWWWWWWk',
+  'kWWWWWWWWWWWWWk',
+  'kWWkkkkkkkkkWWk',
+  'kWWWWWWWWWWWWWk',
+  'kEEEEEEEEEEEEEk',
+  '.kkkkkkkkkkkkk.',
+];
+
+const PADLOCK = [
+  '..LLLLL..',
+  '.L.....L.',
+  '.L.....L.',
+  'GGGGGGGGG',
+  'GyyyyyyyG',
+  'GyyykyyyG',
+  'GyyykyyyG',
+  'GyyyyyyyG',
+  'GGGGGGGGG',
+];
+
+const HAMMER = [
+  'mmmmmm..',
+  'mmmmmm..',
+  '..hh....',
+  '..hh....',
+  '..hh....',
+  '..hh....',
+  '..hh....',
+];
+
+const WATER_A = [
+  'BBBBBBBBBBBBBBBB',
+  'BBBvvBBBBBBBBBBB',
+  'BBBBBvvBBBBBBBBB',
+  'BBBBBBBBBBBBBBBB',
+  'BBBBBBBBBBBnnBBB',
+  'BBBBBBBBBBBBBnBB',
+  'BBBBBBBBBBBBBBBB',
+  'BBBBBBBBBBBBBBBB',
+  'BBBBBBBBBBBBBBBB',
+  'BvvBBBBBBBBBBBBB',
+  'BBBvvBBBBBBBvvBB',
+  'BBBBBBBBBBBBBBvB',
+  'BBBBBBBBBBBBBBBB',
+  'BBBBBBnnBBBBBBBB',
+  'BBBBBBBBnBBBBBBB',
+  'BBBBBBBBBBBBBBBB',
+];
+
+const SIGN = [
+  '.qqqqqqqqqqqq.',
+  'qppppppppppppq',
+  'qPPPPPPPPPPPPq',
+  'qppppppppppppq',
+  'qPPPPPPPPPPPPq',
+  '.qqqqqqqqqqqq.',
+  '.....qPPq.....',
+  '.....qPPq.....',
+  '.....qPPq.....',
+  '.....qqqq.....',
+];
 
 const DOT = [
   '.KK.',
@@ -90,6 +230,16 @@ export function createGeneratedTextures(scene) {
   makeTexture(scene, 'star', STAR);
   makeTexture(scene, 'star_empty', STAR_EMPTY);
   makeTexture(scene, 'dot', DOT);
+  makeTexture(scene, 'plank', PLANK);
+  makeTexture(scene, 'stone', STONE);
+  makeTexture(scene, 'flag', FLAG);
+  makeTexture(scene, 'chest_closed', CHEST_CLOSED);
+  makeTexture(scene, 'chest_open', CHEST_OPEN);
+  makeTexture(scene, 'key_space', KEY_SPACE);
+  makeTexture(scene, 'padlock', PADLOCK);
+  makeTexture(scene, 'hammer', HAMMER);
+  makeTexture(scene, 'water', WATER_A);
+  makeTexture(scene, 'sign', SIGN);
 
   // Tal-spritesheet: én frame pr. tegn, med 1 px hvid kant, så tallene står skarpt.
   const cw = GLYPH_W + 2;
