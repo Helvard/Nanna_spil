@@ -1,16 +1,27 @@
 // Fremskridt gemmes kun i browseren på Pi'en (localStorage).
 // Version 2: hovedkort med zoner, og 5 destinationer pr. zone.
 
-const KEY = 'regnespil-v2';
+import { WORLD } from './world.js';
+
+// Stave-land gemmer for sig selv, så de to verdener ikke blander fremskridt.
+const KEY = WORLD === 'stave' ? 'stavespil-v1' : 'regnespil-v2';
 export const DESTINATIONS_PER_ZONE = 5;
 
 // Rækkefølgen af zoner på hovedkortet. built = om zonen findes i spillet endnu.
-export const ZONES = [
-  { id: 'plus', built: true },
-  { id: 'minus', built: true },
-  { id: 'blandet', built: true },
-  { id: 'storplus', built: true },
-];
+const WORLD_ZONES = {
+  regne: [
+    { id: 'plus', built: true },
+    { id: 'minus', built: true },
+    { id: 'blandet', built: true },
+    { id: 'storplus', built: true },
+  ],
+  stave: [
+    { id: 'bogstav', built: true }, // find det samme bogstav
+    { id: 'forlyd', built: true }, // find første bogstav i ordet
+    { id: 'ord', built: true }, // stav hele ordet
+  ],
+};
+export const ZONES = WORLD_ZONES[WORLD];
 
 const emptyZone = () => ({ cleared: Array(DESTINATIONS_PER_ZONE).fill(false), celebrated: false });
 

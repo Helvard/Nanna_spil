@@ -79,3 +79,22 @@ udgivet under CC0, via [pixel-boy/NinjaAdventure](https://github.com/pixel-boy/N
 
 Zonens jord vælges med `ground` i zonefilen: `grass`, `forest`, `sand` eller `snow`.
 Tal over 10 slås til med `max: 20`.
+
+## Stave-land (`index.html?verden=stave`)
+
+Samme spil og samme figur, men sit eget hovedkort (mørkt græs) og sit eget fremskridt
+(nøgle `stavespil-v1`). Kun store bogstaver og billeder, ingen lyd endnu.
+
+| Zone | Hvad hun øver | Jord |
+| --- | --- | --- |
+| Bogstav-land | Find det samme bogstav (sten og planker) og byg ord med bogstaverne svagt i felterne | Græs |
+| Første-bogstav-land | Et billede, fx en sol; find S. Hjælpen er ordet under billedet med S markeret | Ørken |
+| Ord-land | Stav hele ordet med klodser ud fra billedet; hjælpen falder fra svage bogstaver til tomme felter | Sne |
+
+Aktiviteter:
+- **Sten** og **planker** (`spell: 'letter'` eller `'first'`): de samme som i Regneland, men med bogstaver.
+- **Ord** (`type: 'word'`): et skilt med et billede og et tomt felt pr. bogstav. Trækloder med
+  bogstaver ligger rundt om; hun bærer dem hen én ad gangen fra venstre. Forkert klods hopper hjem.
+
+Ordene og billederne står i `src/systems/pictures.js` (SOL, IS, HUS, BIL, MUS, KAT, KO, AND,
+ÆG, TOG, BÅD). Et nyt ord er et nyt 16 x 16-billede der; opgaverne laves i `src/systems/words.js`.

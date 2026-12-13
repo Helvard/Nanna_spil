@@ -1,4 +1,5 @@
 import { createGeneratedTextures } from '../systems/sprites.js';
+import { createPictureTextures } from '../systems/pictures.js';
 
 export default class BootScene extends Phaser.Scene {
   constructor() {
@@ -24,6 +25,7 @@ export default class BootScene extends Phaser.Scene {
 
   create() {
     createGeneratedTextures(this);
+    createPictureTextures(this);
 
     // Udsnit af landsby-arket (koordinater i pixels).
     const village = this.textures.get('village');

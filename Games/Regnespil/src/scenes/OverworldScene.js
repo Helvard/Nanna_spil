@@ -1,6 +1,7 @@
 import Player from '../objects/Player.js';
 import Sfx from '../systems/sfx.js';
 import { paintGround, T } from '../systems/ground.js';
+import { WORLD } from '../systems/world.js';
 import { sparkle, bindCommonKeys, startMusic } from '../systems/fx.js';
 import {
   loadProgress, saveProgress, resetProgress, isZoneDone, isZoneUnlocked, ZONES, DESTINATIONS_PER_ZONE,
@@ -17,6 +18,33 @@ const ENTRANCES = {
   minus: { frame: 'hut', x: 512, y: 136, doorDx: 0 },
   blandet: { frame: 'clayhut', x: 320, y: 104, doorDx: 0 },
   storplus: { frame: 'ruin', x: 320, y: 312, doorDx: 0 },
+  // Stave-land
+  bogstav: { frame: 'house', x: 128, y: 136, doorDx: -10 },
+  forlyd: { frame: 'clayhut', x: 512, y: 136, doorDx: 0 },
+  ord: { frame: 'ruin', x: 320, y: 312, doorDx: 0 },
+};
+
+// Hovedkortets jord og stier for hver verden.
+const MAPS = {
+  regne: {
+    ground: 'grass',
+    paths: [
+      [6, 9, 30, 2], // hovedvej øst-vest
+      [6, 8, 3, 3], // op til Plus-land
+      [30, 8, 3, 3], // op til Minus-land
+      [19, 9, 2, 10], // ned mod Store Plus-land
+      [19, 6, 2, 4], // op til Blandet land
+    ],
+  },
+  stave: {
+    ground: 'forest',
+    paths: [
+      [6, 9, 30, 2],
+      [6, 8, 3, 3], // op til Bogstav-land
+      [30, 8, 3, 3], // op til Første-bogstav-land
+      [19, 9, 2, 10], // ned mod Ord-land
+    ],
+  },
 };
 
 export default class OverworldScene extends Phaser.Scene {
@@ -38,16 +66,8 @@ export default class OverworldScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, W, H);
     this.blockers = this.physics.add.staticGroup();
 
-    paintGround(this, COLS, ROWS, {
-      seed: 'hovedkort',
-      paths: [
-        [6, 9, 30, 2], // hovedvej øst-vest
-        [6, 8, 3, 3], // op til Plus-land
-        [30, 8, 3, 3], // op til Minus-land
-        [19, 9, 2, 10], // ned mod Store Plus-land
-        [19, 6, 2, 4], // op til Blandet land
-      ],
-    });
+    const map = MAPS[WORLD];
+    paintGround(this, COLS, ROWS, { seed: WORLD === 'regne' ? 'hovedkort' : 'hovedkort-stave', paths: map.paths, ground: map.ground });
     this.buildScenery();
 
     this.doors = [];

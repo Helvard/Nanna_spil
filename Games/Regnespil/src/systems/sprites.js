@@ -1,7 +1,7 @@
 // Små pixel-tegninger, der ikke findes i Ninja Adventure-udsnittet:
 // æble, stjerne, prik og store tal til tankeboblen. Tegnes én gang ved opstart.
 
-const PALETTE = {
+export const PALETTE = {
   R: '#d8423a', // æble
   r: '#f7a08a', // æble-glans
   d: '#9c2a2e', // æble-skygge
@@ -34,6 +34,10 @@ const PALETTE = {
   n: '#3a83b8', // vand-mørk
   h: '#8a5a2b', // hammer-skaft
   m: '#9aa3a8', // hammer-hoved
+  x: '#f48fb1', // lyserød (is, mus, ko)
+  X: '#d9668f', // lyserød-mørk
+  T: '#e8d2a6', // træklods
+  j: '#c9a46a', // træklods-mørk
 };
 
 const APPLE = [
@@ -219,7 +223,7 @@ const DOT = [
 ];
 
 // 5x7 tal og tegn. Runde, tydelige former til et barn, der lige kender tallene.
-const GLYPHS = {
+export const GLYPHS = {
   '0': ['.KKK.', 'KK.KK', 'KK.KK', 'KK.KK', 'KK.KK', 'KK.KK', '.KKK.'],
   '1': ['..KK.', '.KKK.', 'KKKK.', '..KK.', '..KK.', '..KK.', 'KKKKK'],
   '2': ['.KKK.', 'KK.KK', '...KK', '..KK.', '.KK..', 'KK...', 'KKKKK'],
@@ -234,12 +238,38 @@ const GLYPHS = {
   '=': ['.....', '.....', 'KKKKK', '.....', 'KKKKK', '.....', '.....'],
   '-': ['.....', '.....', '.....', 'KKKKK', '.....', '.....', '.....'],
   '?': ['.KKK.', 'KK.KK', '...KK', '..KK.', '..KK.', '.....', '..KK.'],
+  // Store bogstaver til Stave-land (samme 5x7-gitter)
+  'A': ['.KKK.', 'KK.KK', 'KK.KK', 'KKKKK', 'KK.KK', 'KK.KK', 'KK.KK'],
+  'B': ['KKKK.', 'KK.KK', 'KK.KK', 'KKKK.', 'KK.KK', 'KK.KK', 'KKKK.'],
+  'C': ['.KKKK', 'KK...', 'KK...', 'KK...', 'KK...', 'KK...', '.KKKK'],
+  'D': ['KKKK.', 'KK.KK', 'KK.KK', 'KK.KK', 'KK.KK', 'KK.KK', 'KKKK.'],
+  'E': ['KKKKK', 'KK...', 'KK...', 'KKKK.', 'KK...', 'KK...', 'KKKKK'],
+  'F': ['KKKKK', 'KK...', 'KK...', 'KKKK.', 'KK...', 'KK...', 'KK...'],
+  'G': ['.KKKK', 'KK...', 'KK...', 'KK.KK', 'KK.KK', 'KK.KK', '.KKKK'],
+  'H': ['KK.KK', 'KK.KK', 'KK.KK', 'KKKKK', 'KK.KK', 'KK.KK', 'KK.KK'],
+  'I': ['KKKKK', '..K..', '..K..', '..K..', '..K..', '..K..', 'KKKKK'],
+  'J': ['...KK', '...KK', '...KK', '...KK', 'KK.KK', 'KK.KK', '.KKK.'],
+  'K': ['KK.KK', 'KK.KK', 'KKKK.', 'KKK..', 'KKKK.', 'KK.KK', 'KK.KK'],
+  'L': ['KK...', 'KK...', 'KK...', 'KK...', 'KK...', 'KK...', 'KKKKK'],
+  'M': ['K...K', 'KK.KK', 'K.K.K', 'K.K.K', 'K...K', 'K...K', 'K...K'],
+  'N': ['K...K', 'KK..K', 'K.K.K', 'K..KK', 'K...K', 'K...K', 'K...K'],
+  'O': ['.KKK.', 'KK.KK', 'KK.KK', 'KK.KK', 'KK.KK', 'KK.KK', '.KKK.'],
+  'P': ['KKKK.', 'KK.KK', 'KK.KK', 'KKKK.', 'KK...', 'KK...', 'KK...'],
+  'R': ['KKKK.', 'KK.KK', 'KK.KK', 'KKKK.', 'KKK..', 'KK.K.', 'KK.KK'],
+  'S': ['.KKKK', 'KK...', 'KK...', '.KKK.', '...KK', '...KK', 'KKKK.'],
+  'T': ['KKKKK', '..K..', '..K..', '..K..', '..K..', '..K..', '..K..'],
+  'U': ['KK.KK', 'KK.KK', 'KK.KK', 'KK.KK', 'KK.KK', 'KK.KK', '.KKK.'],
+  'V': ['KK.KK', 'KK.KK', 'KK.KK', 'KK.KK', 'KK.KK', '.KKK.', '..K..'],
+  'Y': ['KK.KK', 'KK.KK', 'KK.KK', '.KKK.', '..K..', '..K..', '..K..'],
+  'Æ': ['.KKKK', 'K.K..', 'K.K..', 'KKKKK', 'K.K..', 'K.K..', 'K.KKK'],
+  'Ø': ['.KKKK', 'K..KK', 'K.K.K', 'K.K.K', 'K.K.K', 'KK..K', 'KKKK.'],
+  'Å': ['..K..', '.K.K.', '.KKK.', 'KK.KK', 'KKKKK', 'KK.KK', 'KK.KK'],
 };
 export const GLYPH_W = 5;
 export const GLYPH_H = 7;
 const GLYPH_ORDER = Object.keys(GLYPHS);
 
-function drawPixels(ctx, rows, ox = 0, oy = 0, colorOverride = null) {
+export function drawPixels(ctx, rows, ox = 0, oy = 0, colorOverride = null) {
   rows.forEach((row, y) => {
     [...row].forEach((ch, x) => {
       if (ch === '.') return;
