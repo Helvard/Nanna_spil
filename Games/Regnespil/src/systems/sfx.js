@@ -11,7 +11,7 @@ export default class Sfx {
 
   get ctx() {
     const ctx = this.scene.sound.context;
-    if (!ctx || this.muted) return null;
+    if (!ctx || this.muted || this.scene.sound.mute) return null;
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
   }

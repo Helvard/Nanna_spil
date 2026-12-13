@@ -1,5 +1,6 @@
 import BootScene from './src/scenes/BootScene.js';
-import WorldScene from './src/scenes/WorldScene.js';
+import OverworldScene from './src/scenes/OverworldScene.js';
+import ZoneScene from './src/scenes/ZoneScene.js';
 
 // Lav intern opløsning (20 x 11 fliser á 16 px), skaleret op. Holder Pi 3B glad.
 const config = {
@@ -19,7 +20,7 @@ const config = {
     arcade: { debug: false, gravity: { x: 0, y: 0 } },
   },
   fps: { target: 60 },
-  scene: [BootScene, WorldScene],
+  scene: [BootScene, OverworldScene, ZoneScene],
 };
 
 // Gemmes på window, så man kan kigge i spillet fra browserens konsol.

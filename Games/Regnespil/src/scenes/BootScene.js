@@ -16,6 +16,8 @@ export default class BootScene extends Phaser.Scene {
     this.load.image('village', 'assets/tileset_village_abandoned.png');
     this.load.spritesheet('ninja', 'assets/ninja.png', { frameWidth: 16, frameHeight: 16 });
     this.load.spritesheet('pig', 'assets/pig.png', { frameWidth: 16, frameHeight: 16 });
+    this.load.spritesheet('samurai_green', 'assets/samurai_green.png', { frameWidth: 16, frameHeight: 16 });
+    this.load.spritesheet('samurai_blue', 'assets/samurai_blue.png', { frameWidth: 16, frameHeight: 16 });
     this.load.spritesheet('heart', 'assets/heart.png', { frameWidth: 16, frameHeight: 16 });
     this.load.spritesheet('leaf', 'assets/leaf.png', { frameWidth: 8, frameHeight: 7 });
     this.load.image('shadow', 'assets/Shadow.png');
@@ -34,17 +36,24 @@ export default class BootScene extends Phaser.Scene {
     village.add('stump', 0, 96, 128, 16, 16);
     village.add('log', 0, 96, 96, 16, 32);
     village.add('flower', 0, 64, 128, 16, 16);
+    village.add('frog', 0, 144, 86, 32, 26);
+    village.add('hut', 0, 176, 48, 48, 48);
+    village.add('ruin', 0, 0, 0, 64, 48);
+    village.add('bighouse', 0, 192, 96, 64, 80);
 
-    // Ninja-arket: kolonner = retning (ned, op, venstre, højre), rækker 0-3 = gå-cyklus.
+    // Figur-arkene: kolonner = retning (ned, op, venstre, højre), rækker 0-3 = gå-cyklus.
     const dirs = ['down', 'up', 'left', 'right'];
-    dirs.forEach((dir, col) => {
+    const walk = (sheet, prefix) => dirs.forEach((dir, col) => {
       this.anims.create({
-        key: `walk-${dir}`,
-        frames: [0, 1, 2, 3].map((row) => ({ key: 'ninja', frame: row * 4 + col })),
+        key: `${prefix}walk-${dir}`,
+        frames: [0, 1, 2, 3].map((row) => ({ key: sheet, frame: row * 4 + col })),
         frameRate: 8,
         repeat: -1,
       });
     });
+    walk('ninja', '');
+    walk('samurai_green', 'samurai_green-');
+    walk('samurai_blue', 'samurai_blue-');
     this.anims.create({
       key: 'pig-idle',
       frames: this.anims.generateFrameNumbers('pig', { start: 0, end: 1 }),
@@ -58,6 +67,6 @@ export default class BootScene extends Phaser.Scene {
       repeat: -1,
     });
 
-    this.scene.start('World');
+    this.scene.start('Overworld');
   }
 }

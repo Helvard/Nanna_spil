@@ -13,7 +13,9 @@ const PALETTE = {
   e: '#7a6a55', // tom stjerne-kant
   E: '#c9bea8', // tom stjerne-fyld
   K: '#3b2a20', // tal (mørk)
-  W: '#ffffff',
+  k: '#4a2f1b', // træ-kant
+  w: '#c98a4b', // træ
+  W: '#e8b77a', // træ-lys
 };
 
 const APPLE = [
@@ -40,6 +42,39 @@ const STAR = [
 
 const STAR_EMPTY = STAR.map((row) => row.replace(/o/g, 'e').replace(/[Yy]/g, 'E'));
 
+// Skilt på en pæl (tallet/tegnet lægges ovenpå i scenen).
+const SIGN = [
+  '.kkkkkkkkkkkkk.',
+  'kWWWWWWWWWWWWWk',
+  'kWwwwwwwwwwwwwk',
+  'kWwwwwwwwwwwwwk',
+  'kWwwwwwwwwwwwwk',
+  'kWwwwwwwwwwwwwk',
+  'kWwwwwwwwwwwwwk',
+  'kWwwwwwwwwwwwwk',
+  'kWwwwwwwwwwwwwk',
+  'kwwwwwwwwwwwwwk',
+  '.kkkkkkkkkkkkk.',
+  '......kwk......',
+  '......kwk......',
+  '......kwk......',
+  '......kkk......',
+];
+
+// Pil ned mod udgangen.
+const ARROW = [
+  '..kkkkk..',
+  '..kYYYk..',
+  '..kYYYk..',
+  '..kYYYk..',
+  'kkkYYYkkk',
+  'kYYYYYYYk',
+  '.kYYYYYk.',
+  '..kYYYk..',
+  '...kYk...',
+  '....k....',
+];
+
 const DOT = [
   '.KK.',
   'KKKK',
@@ -60,6 +95,7 @@ const GLYPHS = {
   '8': ['.KKK.', 'KK.KK', 'KK.KK', '.KKK.', 'KK.KK', 'KK.KK', '.KKK.'],
   '9': ['.KKK.', 'KK.KK', 'KK.KK', '.KKKK', '...KK', '...KK', '.KKK.'],
   '+': ['.....', '..K..', '..K..', 'KKKKK', '..K..', '..K..', '.....'],
+  '-': ['.....', '.....', '.....', 'KKKKK', '.....', '.....', '.....'],
   '=': ['.....', '.....', 'KKKKK', '.....', 'KKKKK', '.....', '.....'],
   '?': ['.KKK.', 'KK.KK', '...KK', '..KK.', '..KK.', '.....', '..KK.'],
 };
@@ -90,6 +126,8 @@ export function createGeneratedTextures(scene) {
   makeTexture(scene, 'star', STAR);
   makeTexture(scene, 'star_empty', STAR_EMPTY);
   makeTexture(scene, 'dot', DOT);
+  makeTexture(scene, 'sign', SIGN);
+  makeTexture(scene, 'arrow', ARROW);
 
   // Tal-spritesheet: én frame pr. tegn, med 1 px hvid kant, så tallene står skarpt.
   const cw = GLYPH_W + 2;

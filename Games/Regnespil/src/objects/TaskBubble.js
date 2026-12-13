@@ -32,7 +32,7 @@ export default class TaskBubble extends Phaser.GameObjects.Container {
 
     const parts = [
       { kind: 'num', value: task.a },
-      { kind: 'sym', value: '+' },
+      { kind: 'sym', value: task.op || '+' },
       { kind: 'num', value: task.b },
       { kind: 'sym', value: '=' },
       { kind: 'sym', value: '?' },
@@ -78,10 +78,10 @@ export default class TaskBubble extends Phaser.GameObjects.Container {
       }
     }
 
-    // Hold boblen inde på skærmen; tankeprikkerne bliver over dyret.
+    // Hold boblen inde på kortet; tankeprikkerne bliver over dyret.
     const margin = 4;
     const half = totalW / 2 + PAD;
-    const screenW = this.scene.scale.width;
+    const screenW = this.scene.physics.world.bounds.width;
     let dx = 0;
     if (this.x + half > screenW - margin) dx = screenW - margin - (this.x + half);
     if (this.x - half + dx < margin) dx = margin - (this.x - half);

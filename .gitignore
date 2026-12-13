@@ -11,6 +11,8 @@ downloads/
 eggs/
 .eggs/
 lib/
+# Regnespil har Phaser liggende lokalt (ikke et Python-bibliotek)
+!Games/Regnespil/lib/
 lib64/
 parts/
 sdist/

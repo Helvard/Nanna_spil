@@ -1,25 +1,59 @@
-// Fremskridt gemmes kun i browseren på Pi'en (localStorage).
-const KEY = 'regnespil-v1';
+// Fremskridt gemmes kun i browseren (localStorage).
+// Version 2: pr. zone hvilke destinationer der er klaret, og om zonen er gennemført.
+import { ZONES, DESTINATIONS_PER_ZONE } from '../data/zones.js';
 
-export const MASTERY_STARS = 5;     // rigtige uden hjælp på niveau 3, før porten åbner
-export const LEVEL_UP_STREAK = 2;   // rigtige i første forsøg i træk for at gå et niveau op
+const KEY = 'regnespil-v2';
+const OLD_KEY = 'regnespil-v1';
+
+const freshZone = () => ({
+  solved: new Array(DESTINATIONS_PER_ZONE).fill(false),
+  complete: false,
+});
 
 const DEFAULT = () => ({
-  version: 1,
-  pig: { level: 1, streak: 0, stars: 0, mastered: false },
+  version: 2,
+  zones: Object.fromEntries(ZONES.map((z) => [z.id, freshZone()])),
+  // Zoner hvis "stammerne ruller væk"-animation er vist på hovedkortet.
+  revealed: ['plus'],
+  lastDoor: null,
 });
 
 export function loadProgress() {
   try {
     const raw = window.localStorage.getItem(KEY);
-    if (!raw) return DEFAULT();
+    if (!raw) return fromOldVersion();
     const data = JSON.parse(raw);
-    if (data.version !== 1 || !data.pig) return DEFAULT();
-    return { ...DEFAULT(), ...data, pig: { ...DEFAULT().pig, ...data.pig } };
+    if (data.version !== 2 || !data.zones) return DEFAULT();
+    const merged = DEFAULT();
+    for (const z of ZONES) {
+      const saved = data.zones[z.id];
+      if (saved) {
+        merged.zones[z.id] = {
+          ...freshZone(),
+          ...saved,
+          solved: freshZone().solved.map((_, i) => !!(saved.solved && saved.solved[i])),
+        };
+      }
+    }
+    merged.revealed = Array.isArray(data.revealed) ? data.revealed : merged.revealed;
+    merged.lastDoor = data.lastDoor || null;
+    return merged;
   } catch (e) {
     console.warn('[Regnespil] Kunne ikke læse fremskridt, starter forfra', e);
     return DEFAULT();
   }
+}
+
+// Har hun allerede gjort grisen mæt i den gamle version, tæller Plus-land som klaret.
+function fromOldVersion() {
+  const fresh = DEFAULT();
+  try {
+    const old = JSON.parse(window.localStorage.getItem(OLD_KEY) || 'null');
+    if (old && old.pig && old.pig.mastered) fresh.zones.plus.complete = true;
+  } catch (e) {
+    // ignorer
+  }
+  return fresh;
 }
 
 export function saveProgress(progress) {
@@ -33,34 +67,17 @@ export function saveProgress(progress) {
 export function resetProgress() {
   const fresh = DEFAULT();
   saveProgress(fresh);
+  try { window.localStorage.removeItem(OLD_KEY); } catch (e) { /* ignorer */ }
   return fresh;
 }
 
-// Opdaterer en aktivitets fremskridt efter et rigtigt svar.
-// firstTry = rigtigt i første forsøg, uden at hjælpen blev slået til.
-// Returnerer hvad der skete, så scenen kan fejre det.
-export function registerCorrect(act, firstTry) {
-  const result = { levelUp: false, star: false, mastered: false };
-  if (!firstTry) {
-    act.streak = 0;
-    return result;
-  }
-  if (act.level < 3) {
-    act.streak += 1;
-    if (act.streak >= LEVEL_UP_STREAK) {
-      act.level += 1;
-      act.streak = 0;
-      result.levelUp = true;
-    }
-    return result;
-  }
-  if (act.stars < MASTERY_STARS) {
-    act.stars += 1;
-    result.star = true;
-    if (act.stars >= MASTERY_STARS && !act.mastered) {
-      act.mastered = true;
-      result.mastered = true;
-    }
-  }
-  return result;
+// En zone er åben, når den er den første, eller zonen før er gennemført.
+export function isUnlocked(progress, index) {
+  if (index <= 0) return true;
+  const prev = ZONES[index - 1];
+  return !!progress.zones[prev.id].complete;
+}
+
+export function solvedCount(progress, zoneId) {
+  return progress.zones[zoneId].solved.filter(Boolean).length;
 }
