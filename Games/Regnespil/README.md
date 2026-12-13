@@ -35,7 +35,7 @@ i incognito, forsvinder det ved genstart.
 - `src/scenes/` – indlæsning og verdenen
 - `src/objects/` – figur, træ, gris, tankeboble
 - `src/systems/` – opgaver, fremskridt, lydeffekter, pixel-tal
-- `lib/phaser.min.js` – Phaser 3.87 lagt lokalt, så spillet ikke afhænger af et CDN
+- `vendor/phaser.min.js` – Phaser 3.87 lagt lokalt (ikke `lib/`, den mappe ignoreres af repoets .gitignore), så spillet ikke afhænger af et CDN
 
 ## Grafik og musik
 
