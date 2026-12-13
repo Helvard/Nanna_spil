@@ -37,6 +37,7 @@ export default class BootScene extends Phaser.Scene {
     village.add('house', 0, 192, 96, 64, 80);
     village.add('hut', 0, 256, 80, 64, 80);
     village.add('ruin', 0, 176, 0, 48, 48);
+    village.add('clayhut', 0, 64, 0, 48, 48);
 
     // Ninja-arket: kolonner = retning (ned, op, venstre, højre), rækker 0-3 = gå-cyklus.
     const dirs = ['down', 'up', 'left', 'right'];

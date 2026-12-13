@@ -5,7 +5,7 @@
 export default {
   id: 'minus',
   op: '-',
-  dark: true, // mørkere skovgræs
+  ground: 'forest', // mørkere skovgræs
   animalTint: 0xb08a78, // vildsvin i stedet for gris
   cols: 48,
   rows: 26,

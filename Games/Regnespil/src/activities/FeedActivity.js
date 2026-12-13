@@ -19,7 +19,7 @@ export default class FeedActivity extends Activity {
   }
 
   newTask() {
-    super.newTask(makeTask(this.op, this.task));
+    super.newTask(makeTask(this.op, this.task, this.max));
     const [na, nb] = applesForTrees(this.task, this.baseSupport === 'items' ? 1 : 2);
     this.treeAStart = na;
     this.treeBStart = nb;
@@ -40,7 +40,7 @@ export default class FeedActivity extends Activity {
   }
 
   pickFrom(tree, p) {
-    if (p.carryKey === 'apple' && p.carried + this.pendingPicks >= 10) {
+    if (p.carryKey === 'apple' && p.carried + this.pendingPicks >= this.max) {
       this.scene.sfx.bump();
       tree.shake();
       return;

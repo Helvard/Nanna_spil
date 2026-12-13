@@ -6,13 +6,24 @@ export const T = 16;
 // Fliser i tileset_floor.png (22 kolonner): indeks = række * 22 + kolonne
 // Arket har to græs-farver side om side: lys (kolonne 0-10) og mørk skovgræs (kolonne 11-21).
 const tile = (col, row) => row * 22 + col;
-function tilesFor(off) {
-  const t = (col, row) => tile(col + off, row);
+
+// Arket har flere "temaer" i samme opbygning: [kolonne-forskydning, række-forskydning].
+// grass: lyst græs, forest: mørkt skovgræs, sand: ørken med lyse sandstier, snow: sne.
+const THEMES = {
+  grass: { off: [0, 0], bank: 0x3b6b2a, extraVariants: true },
+  forest: { off: [11, 0], bank: 0x2f5a24 },
+  sand: { off: [0, -7], bank: 0xc9813f },
+  snow: { off: [0, 7], bank: 0xb8b4c8 },
+};
+
+function tilesFor(theme) {
+  const [dc, dr] = theme.off;
+  const t = (col, row) => tile(col + dc, row + dr);
+  // Kun det lyse græs har ekstra totter i række 11; de andre temaer har tomme felter der.
+  const extra = theme.extraVariants ? [t(2, 11), t(3, 11)] : [];
   return {
     GRASS: t(0, 12),
-    // Den mørke halvdel af arket har ikke de samme græstotter i række 11 (tom flise og jord)
-    GRASS_VARIANTS: off ? [t(1, 12), t(2, 12), t(3, 12), t(4, 12)]
-      : [t(1, 12), t(2, 12), t(3, 12), t(4, 12), t(2, 11), t(3, 11)],
+    GRASS_VARIANTS: [t(1, 12), t(2, 12), t(3, 12), t(4, 12), ...extra],
     PATH: {
       T: t(1, 7), B: t(1, 9), C: t(1, 8),
       TL: t(0, 7), TR: t(2, 7), BL: t(0, 9), BR: t(2, 9), L: t(0, 8), R: t(2, 8),
@@ -39,8 +50,9 @@ function pathFrame(PATH, isPath, c, r) {
 // paths: liste af [kolonne, række, bredde, højde] i fliser.
 // Stier der går ud over kanten tegnes som om de fortsætter.
 // water: liste af [kolonne, række, bredde, højde] i fliser.
-export function paintGround(scene, cols, rows, { paths = [], water = [], seed = 'regnespil', dark = false } = {}) {
-  const { GRASS, GRASS_VARIANTS, PATH } = tilesFor(dark ? 11 : 0);
+export function paintGround(scene, cols, rows, { paths = [], water = [], seed = 'regnespil', ground = 'grass' } = {}) {
+  const theme = THEMES[ground] || THEMES.grass;
+  const { GRASS, GRASS_VARIANTS, PATH } = tilesFor(theme);
   const rng = new Phaser.Math.RandomDataGenerator([seed]);
   const inRects = (rects, c, r) => rects.some(([x, y, w, h]) => c >= x && c < x + w && r >= y && r < y + h);
   const isPath = (c, r) => {
@@ -67,8 +79,8 @@ export function paintGround(scene, cols, rows, { paths = [], water = [], seed = 
   const waterSprites = water.map(([c, r, w, h]) => {
     const ts = scene.add.tileSprite(c * T, r * T, w * T, h * T, 'water').setOrigin(0, 0).setDepth(-90);
     const g = scene.add.graphics().setDepth(-89);
-    // bredder: mørk kant og lys græskant
-    g.fillStyle(0x3b6b2a, 1);
+    // bredder: en kant i jordens farve og en mørkere vandkant
+    g.fillStyle(theme.bank, 1);
     g.fillRect(c * T - 2, r * T, 2, h * T);
     g.fillRect((c + w) * T, r * T, 2, h * T);
     g.fillStyle(0x2c5f8a, 1);

@@ -15,6 +15,7 @@ const ROWS = 22;
 const ENTRANCES = {
   plus: { frame: 'house', x: 128, y: 136, doorDx: -10 },
   minus: { frame: 'hut', x: 512, y: 136, doorDx: 0 },
+  blandet: { frame: 'clayhut', x: 320, y: 104, doorDx: 0 },
   storplus: { frame: 'ruin', x: 320, y: 312, doorDx: 0 },
 };
 
@@ -44,6 +45,7 @@ export default class OverworldScene extends Phaser.Scene {
         [6, 8, 3, 3], // op til Plus-land
         [30, 8, 3, 3], // op til Minus-land
         [19, 9, 2, 10], // ned mod Store Plus-land
+        [19, 6, 2, 4], // op til Blandet land
       ],
     });
     this.buildScenery();

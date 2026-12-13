@@ -2,7 +2,7 @@
 // så hun kan se (og tælle) hvor mange hun har.
 
 const SPEED = 70;
-export const MAX_CARRY = 10;
+export const MAX_CARRY = 20;
 
 export default class Player extends Phaser.Physics.Arcade.Sprite {
   constructor(scene, x, y) {

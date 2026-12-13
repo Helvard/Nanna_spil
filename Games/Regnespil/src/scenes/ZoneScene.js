@@ -10,8 +10,10 @@ import {
 } from '../systems/progress.js';
 import plusZone from '../zones/plus.js';
 import minusZone from '../zones/minus.js';
+import storplusZone from '../zones/storplus.js';
+import blandetZone from '../zones/blandet.js';
 
-const ZONE_CONFIGS = { plus: plusZone, minus: minusZone };
+const ZONE_CONFIGS = { plus: plusZone, minus: minusZone, storplus: storplusZone, blandet: blandetZone };
 const ACTIVITY_TYPES = { feed: FeedActivity, bridge: BridgeActivity, stones: StonesActivity };
 const ZOOM = 1.5; // zonekortet vises lidt tættere på end hovedkortet, som vises helt
 
@@ -42,7 +44,7 @@ export default class ZoneScene extends Phaser.Scene {
       paths: cfg.paths,
       water: cfg.rivers,
       seed: cfg.seed,
-      dark: !!cfg.dark,
+      ground: cfg.ground,
     });
     this.buildRiverBlockers();
     this.buildDecorations();
@@ -51,7 +53,7 @@ export default class ZoneScene extends Phaser.Scene {
     this.activities = cfg.destinations.map((d, index) => {
       const Type = ACTIVITY_TYPES[d.type];
       return new Type(this, {
-        tint: cfg.animalTint, ...d, op: cfg.op, index, cleared: cleared[index],
+        tint: cfg.animalTint, ...d, op: cfg.op, max: cfg.max, index, cleared: cleared[index],
       }, this.blockers);
     });
 

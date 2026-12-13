@@ -8,7 +8,8 @@ export const DESTINATIONS_PER_ZONE = 5;
 export const ZONES = [
   { id: 'plus', built: true },
   { id: 'minus', built: true },
-  { id: 'storplus', built: false },
+  { id: 'blandet', built: true },
+  { id: 'storplus', built: true },
 ];
 
 const emptyZone = () => ({ cleared: Array(DESTINATIONS_PER_ZONE).fill(false), celebrated: false });

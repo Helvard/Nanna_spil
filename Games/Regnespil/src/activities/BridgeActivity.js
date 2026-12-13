@@ -31,7 +31,7 @@ export default class BridgeActivity extends Activity {
   }
 
   newTask() {
-    super.newTask(makeTask(this.op, this.task));
+    super.newTask(makeTask(this.op, this.task, this.max));
     this.makeStacks();
   }
 
@@ -40,7 +40,7 @@ export default class BridgeActivity extends Activity {
     this.stacks = [];
     const ans = this.task.answer;
     const options = new Set([ans]);
-    const candidates = Phaser.Utils.Array.Shuffle([ans - 2, ans - 1, ans + 1, ans + 2].filter((n) => n >= 1 && n <= 10));
+    const candidates = Phaser.Utils.Array.Shuffle([ans - 2, ans - 1, ans + 1, ans + 2].filter((n) => n >= 1 && n <= this.max));
     for (const c of candidates) {
       if (options.size >= 3) break;
       options.add(c);

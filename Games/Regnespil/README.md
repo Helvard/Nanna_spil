@@ -11,7 +11,8 @@ billeder og tal.
 | --- | --- | --- |
 | Plus-land | + med resultat 0–10 | Bygget |
 | Minus-land | − inden for 0–10 (svaret er aldrig 0) | Bygget |
-| Store Plus-land | + op til 20 | Ikke bygget endnu (hammer på huset, når Minus-land er klaret) |
+| Blandet land | + og − blandet inden for 0–10 | Bygget (snekort) |
+| Store Plus-land | + over tieren, resultat 11–20 | Bygget (ørkenkort) |
 
 ## Plus-land: de 5 destinationer
 
@@ -57,7 +58,7 @@ i incognito, forsvinder det ved genstart.
 
 - `game.js` – Phaser-opsætning (640 x 352 px; zonerne er zoomet 1,5 gange)
 - `src/scenes/` – indlæsning, hovedkort (`OverworldScene`) og zonekort (`ZoneScene`)
-- `src/zones/plus.js`, `src/zones/minus.js` – zonernes kort: stier, floder, destinationer, dør. En ny zone er en ny fil her plus en linje i `ZONES` i `src/systems/progress.js`
+- `src/zones/*.js` – zonernes kort: stier, floder, destinationer, dør. En ny zone er en ny fil her plus en linje i `ZONES` i `src/systems/progress.js`
 - `src/activities/` – de tre aktivitetstyper (sulten dyr, bro, talsten)
 - `src/objects/` – figur, træ, gris, tankeboble
 - `src/systems/` – opgaver, fremskridt, jord/vand, lydeffekter, pixel-tegninger
@@ -68,3 +69,13 @@ i incognito, forsvinder det ved genstart.
 Fra [Ninja Adventure](https://pixel-boy.itch.io/ninja-adventure-asset-pack) af Pixel-boy,
 udgivet under CC0, via [pixel-boy/NinjaAdventure](https://github.com/pixel-boy/NinjaAdventure).
 Æbler, planker, sten, flag, kister, vand og tal er tegnet i kode (`src/systems/sprites.js`).
+
+## Blandet land og Store Plus-land
+
+- **Blandet land** (sne): hver opgave er tilfældigt plus eller minus, så hun skal kigge på tegnet.
+  Samme opbygning som Minus-land.
+- **Store Plus-land** (ørken): a + b med resultat 11–20, hvor begge tal er højst 10.
+  Talstenene går fra 10 til 20, og hun kan bære op til 20 æbler eller planker.
+
+Zonens jord vælges med `ground` i zonefilen: `grass`, `forest`, `sand` eller `snow`.
+Tal over 10 slås til med `max: 20`.
