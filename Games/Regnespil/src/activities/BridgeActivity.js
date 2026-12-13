@@ -1,5 +1,5 @@
 import Activity from './Activity.js';
-import { makeAdditionTask } from '../systems/tasks.js';
+import { makeTask } from '../systems/tasks.js';
 
 // Broen: skiltet viser fx 2 + 5. Ved bredden ligger tre stakke planker.
 // Hun tager den stak, hun tror passer, og bærer den hen til hullet i broen.
@@ -31,7 +31,7 @@ export default class BridgeActivity extends Activity {
   }
 
   newTask() {
-    super.newTask(makeAdditionTask(this.task));
+    super.newTask(makeTask(this.op, this.task));
     this.makeStacks();
   }
 

@@ -48,7 +48,9 @@ export default {
       stacks: [[528, 300], [552, 300], [576, 300]], flagAt: [668, 238],
     },
   ],
+  op: '+',
   treasure: [720, 264], // skattekisten på øen; åbner når zonen er klaret
+  door: [750, 268], // døren ud til hovedkortet, der dukker op ved kisten
   decorations: {
     bushes: [
       [8, 14], [40, 10], [200, 12], [296, 18], [420, 20], [460, 120], [540, 60], [580, 140],

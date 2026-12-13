@@ -1,5 +1,5 @@
 import Activity from './Activity.js';
-import { makeAdditionTask } from '../systems/tasks.js';
+import { makeTask } from '../systems/tasks.js';
 
 // Talsten: en kiste viser fx 4 + 3 = ?. Foran ligger 11 sten med tallene 0-10.
 // Hun stiller sig på stenen med svaret og trykker mellemrum.
@@ -18,7 +18,7 @@ export default class StonesActivity extends Activity {
     for (let n = 0; n <= 10; n++) {
       const x = x0 + n * spacing;
       const y = y0 + Math.round(Math.sin((n / 10) * Math.PI) * -10);
-      const stone = scene.add.image(x, y, 'stone').setDepth(-50);
+      const stone = scene.add.image(x, y, 'stone').setDepth(-50).setScale(n >= 10 ? 1.5 : 1, 1);
       const digits = String(n);
       const glyphs = [...digits].map((d, j) => scene.add.image(x + (j - (digits.length - 1) / 2) * 6, y - 1, 'glyphs', d)
         .setDepth(-49));
@@ -29,7 +29,7 @@ export default class StonesActivity extends Activity {
   }
 
   newTask() {
-    super.newTask(makeAdditionTask(this.task));
+    super.newTask(makeTask(this.op, this.task));
   }
 
   stoneUnder(p) {

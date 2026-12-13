@@ -180,6 +180,37 @@ const SIGN = [
   '.....qqqq.....',
 ];
 
+// Døren ved skattekisten: en stenbue med lys indeni.
+const DOOR = [
+  '....tttttt....',
+  '..ttssssssStt.',
+  '.tsSyyyyyySSt.',
+  '.tSyyGGGGyySt.',
+  'tsSyGGGGGGySt.',
+  'tSSyGGGGGGySSt',
+  'tSSyGGGGGGySSt',
+  'tSSyGGGGGGySSt',
+  'tSSyGGGGGGySSt',
+  'tSSyGGGGGGySSt',
+  'tSSyGGGGGGySSt',
+  'tSSyGGGGGGySSt',
+  'tSSyGGGGGGySSt',
+  'tSSyGGGGGGySSt',
+  'tSSyyyyyyyySSt',
+  'tttttttttttttt',
+];
+
+// Rødt kryds til æbler der "tages væk" i minus-stykker.
+const CROSS = [
+  'F.....F',
+  '.F...F.',
+  '..F.F..',
+  '...F...',
+  '..F.F..',
+  '.F...F.',
+  'F.....F',
+];
+
 const DOT = [
   '.KK.',
   'KKKK',
@@ -201,6 +232,7 @@ const GLYPHS = {
   '9': ['.KKK.', 'KK.KK', 'KK.KK', '.KKKK', '...KK', '...KK', '.KKK.'],
   '+': ['.....', '..K..', '..K..', 'KKKKK', '..K..', '..K..', '.....'],
   '=': ['.....', '.....', 'KKKKK', '.....', 'KKKKK', '.....', '.....'],
+  '-': ['.....', '.....', '.....', 'KKKKK', '.....', '.....', '.....'],
   '?': ['.KKK.', 'KK.KK', '...KK', '..KK.', '..KK.', '.....', '..KK.'],
 };
 export const GLYPH_W = 5;
@@ -240,6 +272,8 @@ export function createGeneratedTextures(scene) {
   makeTexture(scene, 'hammer', HAMMER);
   makeTexture(scene, 'water', WATER_A);
   makeTexture(scene, 'sign', SIGN);
+  makeTexture(scene, 'door', DOOR.map((r) => r.padEnd(14, '.').slice(0, 14)));
+  makeTexture(scene, 'cross', CROSS);
 
   // Tal-spritesheet: én frame pr. tegn, med 1 px hvid kant, så tallene står skarpt.
   const cw = GLYPH_W + 2;

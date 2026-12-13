@@ -34,8 +34,8 @@ export default class TaskBubble extends Phaser.GameObjects.Container {
 
     const parts = [
       { kind: 'num', value: task.a },
-      { kind: 'sym', value: '+' },
-      { kind: 'num', value: task.b },
+      { kind: 'sym', value: task.op || '+' },
+      { kind: 'num', value: task.b, takeAway: task.op === '-' },
       { kind: 'sym', value: '=' },
       { kind: 'sym', value: '?' },
     ];
@@ -70,7 +70,7 @@ export default class TaskBubble extends Phaser.GameObjects.Container {
             .setOrigin(0, 0).setScale(SCALE);
           this.content.add(g);
         });
-        this.addSupport(b.value, b.x + b.w / 2, glyphH + 2);
+        this.addSupport(b.value, b.x + b.w / 2, glyphH + 2, b.takeAway);
       } else {
         const g = this.scene.add.image(b.x, 0, 'glyphs', b.value).setOrigin(0, 0).setScale(SCALE);
         this.content.add(g);
@@ -101,7 +101,8 @@ export default class TaskBubble extends Phaser.GameObjects.Container {
     }
   }
 
-  addSupport(n, cx, top) {
+  // takeAway: minus-stykker viser de æbler, der tages væk, med et rødt kryds over.
+  addSupport(n, cx, top, takeAway = false) {
     if (this.support === 'none') return;
     const perRow = 5;
     const key = this.support === 'items' ? this.itemIcon : 'dot';
@@ -115,6 +116,12 @@ export default class TaskBubble extends Phaser.GameObjects.Container {
       const img = this.scene.add.image(x, y, key);
       this.content.add(img);
       this.supportItems.push(img);
+      if (takeAway) {
+        img.setData('alpha', 0.5);
+        const x2 = this.scene.add.image(x, y, 'cross');
+        this.content.add(x2);
+        this.supportItems.push(x2);
+      }
     }
   }
 
@@ -122,9 +129,9 @@ export default class TaskBubble extends Phaser.GameObjects.Container {
     this.supportVisible = visible;
     for (const img of this.supportItems) {
       if (animate) {
-        this.scene.tweens.add({ targets: img, alpha: visible ? 1 : 0, duration: 400 });
+        this.scene.tweens.add({ targets: img, alpha: visible ? (img.getData('alpha') ?? 1) : 0, duration: 400 });
       } else {
-        img.setAlpha(visible ? 1 : 0);
+        img.setAlpha(visible ? (img.getData('alpha') ?? 1) : 0);
       }
     }
   }

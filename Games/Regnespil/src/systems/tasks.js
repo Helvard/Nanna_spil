@@ -22,14 +22,41 @@ export function makeAdditionTask(previous = null) {
       b = sum - a;
     }
     if (previous && previous.a === a && previous.b === b) continue;
-    return { a, b, answer: a + b };
+    return { a, b, op: '+', answer: a + b };
   }
-  return { a: 2, b: 3, answer: 5 };
+  return { a: 2, b: 3, op: '+', answer: 5 };
+}
+
+// Minus-land: a - b inden for 0-10. Svaret er aldrig 0, så der altid er noget at give.
+export function makeSubtractionTask(previous = null) {
+  for (let tries = 0; tries < 20; tries++) {
+    let a;
+    let b;
+    if (Math.random() < 0.1) {
+      a = randInt(1, 9);
+      b = 0; // "minus nul" er også en snublesten
+    } else {
+      a = randInt(2, 10);
+      b = randInt(1, a - 1);
+    }
+    if (previous && previous.a === a && previous.b === b) continue;
+    return { a, b, op: '-', answer: a - b };
+  }
+  return { a: 5, b: 2, op: '-', answer: 3 };
+}
+
+export function makeTask(op, previous = null) {
+  return op === '-' ? makeSubtractionTask(previous) : makeAdditionTask(previous);
 }
 
 // Hvor mange æbler hvert træ har. Niveau 1: præcis a og b, så hun kan tælle det hele.
 // Niveau 2-3: lidt ekstra på træerne, så hun selv skal tælle det rigtige antal af.
+// Minus: alle a æbler sidder på det første træ; hun skal lade b af dem blive hængende.
 export function applesForTrees(task, level) {
+  if (task.op === '-') {
+    if (level <= 1) return [task.a, 0];
+    return [Math.min(MAX_APPLES_PER_TREE, task.a + randInt(1, 2)), 0];
+  }
   if (level <= 1) return [task.a, task.b];
   const extra = () => randInt(1, 3);
   return [

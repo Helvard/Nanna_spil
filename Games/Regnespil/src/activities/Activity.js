@@ -8,6 +8,7 @@ export default class Activity {
     this.scene = scene;
     this.index = cfg.index;
     this.baseSupport = cfg.support;
+    this.op = cfg.op || '+';
     this.cleared = !!cfg.cleared;
     this.flagAt = cfg.flagAt;
     this.task = null;
