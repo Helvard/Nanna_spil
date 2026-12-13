@@ -180,8 +180,8 @@ export default class OverworldScene extends Phaser.Scene {
     // Ét flag pr. zone, der er klaret
     ZONES.forEach((z, i) => {
       const done = isZoneDone(this.progress, z.id);
-      const f = this.add.image(this.scale.width - 10 - (ZONES.length - 1 - i) * 11, 16, 'flag')
-        .setScrollFactor(0).setDepth(3000);
+      const f = this.add.image(this.scale.width - 14 - (ZONES.length - 1 - i) * 20, 20, 'flag')
+        .setScrollFactor(0).setDepth(3000).setScale(2);
       if (!done) f.setTint(0x555555).setAlpha(0.45);
     });
   }

@@ -12,6 +12,7 @@ import plusZone from '../zones/plus.js';
 
 const ZONE_CONFIGS = { plus: plusZone };
 const ACTIVITY_TYPES = { feed: FeedActivity, bridge: BridgeActivity, stones: StonesActivity };
+const ZOOM = 1.5; // zonekortet vises lidt tættere på end hovedkortet, som vises helt
 
 // Zonekortet: 5 destinationer, hun kan gå frit imellem. Kameraet følger hende.
 
@@ -61,6 +62,7 @@ export default class ZoneScene extends Phaser.Scene {
 
     const cam = this.cameras.main;
     cam.setBounds(0, 0, W, H);
+    cam.setZoom(ZOOM);
     cam.startFollow(this.player, true, 0.15, 0.15);
     cam.setRoundPixels(true);
 
@@ -124,11 +126,20 @@ export default class ZoneScene extends Phaser.Scene {
 
   // ---------- HUD: 5 flag øverst til højre, ét pr. destination ----------
 
+  // HUD-ting ligger fast på skærmen. Med zoom skal positionen regnes om:
+  // (sx, sy) er et punkt på skærmen målt i zoomede pixels fra øverste venstre hjørne.
+  hudPos(sx, sy) {
+    const cx = this.scale.width / 2;
+    const cy = this.scale.height / 2;
+    return [cx + (sx * ZOOM - cx) / ZOOM, cy + (sy * ZOOM - cy) / ZOOM];
+  }
+
   buildHud() {
     this.hudFlags = [];
+    const viewW = this.scale.width / ZOOM;
     for (let i = 0; i < DESTINATIONS_PER_ZONE; i++) {
-      const x = this.scale.width - 10 - (DESTINATIONS_PER_ZONE - 1 - i) * 11;
-      const f = this.add.image(x, 16, 'flag').setScrollFactor(0).setDepth(3000);
+      const [x, y] = this.hudPos(viewW - 10 - (DESTINATIONS_PER_ZONE - 1 - i) * 11, 16);
+      const f = this.add.image(x, y, 'flag').setScrollFactor(0).setDepth(3000);
       this.hudFlags.push(f);
     }
     this.refreshHud();
@@ -176,11 +187,11 @@ export default class ZoneScene extends Phaser.Scene {
     const cam = this.cameras.main;
     cam.flash(400, 255, 240, 180);
     // stjerneregn over hele skærmen
+    const view = cam.worldView;
     for (let i = 0; i < 30; i++) {
-      const s = this.add.image(Phaser.Math.Between(0, this.scale.width), -10, 'star')
-        .setScrollFactor(0).setDepth(3100);
+      const s = this.add.image(view.x + Phaser.Math.Between(0, view.width), view.y - 10, 'star').setDepth(3100);
       this.tweens.add({
-        targets: s, y: this.scale.height + 10, angle: 360, duration: Phaser.Math.Between(1200, 2200),
+        targets: s, y: view.bottom + 10, angle: 360, duration: Phaser.Math.Between(1200, 2200),
         delay: i * 60, onComplete: () => s.destroy(),
       });
     }
