@@ -34,6 +34,9 @@ export default class BootScene extends Phaser.Scene {
     village.add('stump', 0, 96, 128, 16, 16);
     village.add('log', 0, 96, 96, 16, 32);
     village.add('flower', 0, 64, 128, 16, 16);
+    village.add('house', 0, 192, 96, 64, 80);
+    village.add('hut', 0, 256, 80, 64, 80);
+    village.add('ruin', 0, 176, 0, 48, 48);
 
     // Ninja-arket: kolonner = retning (ned, op, venstre, højre), rækker 0-3 = gå-cyklus.
     const dirs = ['down', 'up', 'left', 'right'];
@@ -58,6 +61,6 @@ export default class BootScene extends Phaser.Scene {
       repeat: -1,
     });
 
-    this.scene.start('World');
+    this.scene.start('Overworld');
   }
 }

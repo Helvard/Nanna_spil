@@ -43,7 +43,7 @@ export default class AppleTree {
   }
 
   isNear(px, py) {
-    return Phaser.Math.Distance.Between(px, py, this.pickPoint.x, this.pickPoint.y) < 26;
+    return Phaser.Math.Distance.Between(px, py, this.pickPoint.x, this.pickPoint.y) < 30;
   }
 
   // Fjerner et æble og lader det hoppe ned til (tx, ty). Kalder done når det lander.

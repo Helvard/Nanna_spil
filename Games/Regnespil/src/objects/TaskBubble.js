@@ -1,15 +1,17 @@
 import { GLYPH_CELL_W, GLYPH_CELL_H } from '../systems/sprites.js';
 
 // Tankeboblen over dyret: viser regnestykket med billeder og store tal. Ingen tekst.
-// support: 'apples' (æbler under tallene), 'dots' (prikker), 'none' (kun tal)
+// support: 'items' (genstande under tallene, fx æbler eller planker),
+//          'dots' (prikker, som først vises når hun står stille), 'none' (kun tal)
 
 const SCALE = 2;
 const PAD = 5;
 const GAP = 4;
 
 export default class TaskBubble extends Phaser.GameObjects.Container {
-  constructor(scene, x, y) {
+  constructor(scene, x, y, itemIcon = 'apple') {
     super(scene, x, y);
+    this.itemIcon = itemIcon;
     scene.add.existing(this);
     this.setDepth(1000);
     this.bg = scene.add.graphics();
@@ -48,7 +50,7 @@ export default class TaskBubble extends Phaser.GameObjects.Container {
       if (p.kind === 'num') {
         const digits = String(p.value);
         const numW = digits.length * (glyphW - 2);
-        const blockW = Math.max(numW, 30);
+        const blockW = Math.max(numW, 30, this.support === 'items' && this.itemIcon === 'plank' ? 50 : 0);
         blocks.push({ ...p, x, w: blockW, numW });
         x += blockW + GAP;
       } else {
@@ -81,13 +83,13 @@ export default class TaskBubble extends Phaser.GameObjects.Container {
     // Hold boblen inde på skærmen; tankeprikkerne bliver over dyret.
     const margin = 4;
     const half = totalW / 2 + PAD;
-    const screenW = this.scene.scale.width;
+    const screenW = this.scene.physics.world.bounds.width;
     let dx = 0;
     if (this.x + half > screenW - margin) dx = screenW - margin - (this.x + half);
     if (this.x - half + dx < margin) dx = margin - (this.x - half);
     this.content.setPosition(-totalW / 2 + dx, -totalH - 10);
     this.drawBackground(totalW, totalH, dx);
-    this.setSupportVisible(support === 'apples', false);
+    this.setSupportVisible(support === 'items', false);
 
     // lille "pop" når en ny opgave kommer
     this.setScale(0.2);
@@ -102,8 +104,8 @@ export default class TaskBubble extends Phaser.GameObjects.Container {
   addSupport(n, cx, top) {
     if (this.support === 'none') return;
     const perRow = 5;
-    const key = this.support === 'apples' ? 'apple' : 'dot';
-    const step = this.support === 'apples' ? 8 : 6;
+    const key = this.support === 'items' ? this.itemIcon : 'dot';
+    const step = this.support === 'items' ? (this.itemIcon === 'plank' ? 10 : 8) : 6;
     for (let i = 0; i < n; i++) {
       const row = Math.floor(i / perRow);
       const col = i % perRow;
@@ -127,10 +129,10 @@ export default class TaskBubble extends Phaser.GameObjects.Container {
     }
   }
 
-  // Skift til æbler som hjælp (efter to forkerte forsøg).
-  switchToApples() {
-    if (this.support === 'apples') return;
-    this.show(this.task, 'apples');
+  // Skift til genstande som hjælp (efter to forkerte forsøg).
+  switchToItems() {
+    if (this.support === 'items') return;
+    this.show(this.task, 'items');
   }
 
   drawBackground(w, h, dx = 0) {

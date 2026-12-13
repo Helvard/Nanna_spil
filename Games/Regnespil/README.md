@@ -1,46 +1,59 @@
-# Regnespil – Plus-land (Zone 1)
+# Regnespil
 
-Top-down regnespil til Nanna. Hun går rundt med piletasterne, plukker æbler med
-mellemrum og giver dem til den sultne gris. Grisen viser i en tankeboble, hvor mange
-æbler den vil have (fx 3 + 4). Spillet har ingen tekst; alt foregår med billeder og tal.
+Top-down regnespil til Nanna. Hun går rundt på et **hovedkort** med indgange til zonerne.
+Inde i en zone er der **5 destinationer**, hver med sit eget regnestykke. Når alle 5 er
+klaret, åbner den næste zone på hovedkortet. Spillet har ingen tekst; alt foregår med
+billeder og tal.
+
+## Zoner
+
+| Zone | Matematik | Status |
+| --- | --- | --- |
+| Plus-land | + med resultat 0–10 | Bygget |
+| Minus-land | − inden for 0–10 | Låst, "kommer snart" (hammer på huset) |
+| Store Plus-land | + op til 20 | Låst (hængelås) |
+
+## Plus-land: de 5 destinationer
+
+Hjælpen falder fra destination til destination, så den sidste kun kan klares uden hjælp.
+
+| # | Aktivitet | Sådan svarer hun | Hjælp i boblen |
+| --- | --- | --- | --- |
+| 1 | Sulten gris | Plukker æbler og lægger dem på stubben | Tal + æbler |
+| 2 | Broen | Tager den stak planker, der passer, og bærer den til hullet | Tal + planker |
+| 3 | Talsten | Stiller sig på stenen med svaret | Kun tal, prikker hvis hun står stille |
+| 4 | Sulten gris nr. 2 | Som 1 | Kun tal, prikker hvis hun står stille |
+| 5 | Broen til skatteøen | Som 2 | Kun tal |
+
+En destination er klaret ved første rigtige svar og får et flag. Den kan spilles igen.
+Forkerte svar koster intet; efter to forkerte forsøg kommer genstandene frem i boblen.
+Broerne er også veje: bro 1 åbner højre halvdel af kortet, bro 2 fører ud til skattekisten.
 
 ## Styring
 
 | Tast | Hvad |
 | --- | --- |
-| Piletaster | Gå |
-| Mellemrum / Enter | Pluk æble ved træet, eller giv æbler til grisen ved stubben |
+| Piletaster | Gå (op mod en åben dør = gå ind) |
+| Mellemrum / Enter | Gør noget, hvor hun står. En lille mellemrumstast vises over hovedet, når der er noget at gøre |
 | M | Lyd til/fra |
-| F9 | Forældre: lås porten til næste zone op |
+| F9 | Forældre: klar alle destinationer i zonen (på hovedkortet: i den næste uklarede zone) |
 | Shift + F10 | Forældre: nulstil alt fremskridt |
 
-## Sådan bliver det sværere
-
-1. **Niveau 1:** tal + æbler i boblen, og træerne har præcis det rigtige antal æbler.
-2. **Niveau 2:** kun tal i boblen; prikker kommer frem, hvis hun står stille et par sekunder. Træerne har ekstra æbler.
-3. **Niveau 3:** kun tal.
-
-To rigtige i første forsøg i træk giver næste niveau. På niveau 3 giver hvert rigtigt svar
-uden hjælp en stjerne. Ved 5 stjerner ruller stammerne væk fra stien mod næste zone.
-
-Forkerte svar koster ingenting: grisen ryster på hovedet, og æblerne ruller tilbage til
-træerne. Efter to forkerte forsøg kommer æblerne frem i boblen som hjælp.
-
-Fremskridt gemmes i browserens `localStorage` (nøgle `regnespil-v1`). Kører kiosk-Chromium
+Fremskridt gemmes i browserens `localStorage` (nøgle `regnespil-v2`). Kører kiosk-Chromium
 i incognito, forsvinder det ved genstart.
 
 ## Filer
 
 - `game.js` – Phaser-opsætning (320 x 176 px, skaleret op)
-- `src/scenes/` – indlæsning og verdenen
+- `src/scenes/` – indlæsning, hovedkort (`OverworldScene`) og zonekort (`ZoneScene`)
+- `src/zones/plus.js` – Plus-lands kort: stier, floder, destinationer. En ny zone er en ny fil her
+- `src/activities/` – de tre aktivitetstyper (sulten dyr, bro, talsten)
 - `src/objects/` – figur, træ, gris, tankeboble
-- `src/systems/` – opgaver, fremskridt, lydeffekter, pixel-tal
-- `lib/phaser.min.js` – Phaser 3.87 lagt lokalt, så spillet ikke afhænger af et CDN
+- `src/systems/` – opgaver, fremskridt, jord/vand, lydeffekter, pixel-tegninger
+- `vendor/phaser.min.js` – Phaser 3.87 lagt lokalt (ikke `lib/`, den mappe ignoreres af repoets .gitignore)
 
 ## Grafik og musik
 
 Fra [Ninja Adventure](https://pixel-boy.itch.io/ninja-adventure-asset-pack) af Pixel-boy,
-udgivet under CC0. Filerne her er taget fra
-[pixel-boy/NinjaAdventure](https://github.com/pixel-boy/NinjaAdventure). Den fulde pakke
-på itch.io har mange flere figurer, dyr og ting, hvis der skal bygges flere zoner.
-Æbler, stjerner og tal er tegnet i kode (`src/systems/sprites.js`).
+udgivet under CC0, via [pixel-boy/NinjaAdventure](https://github.com/pixel-boy/NinjaAdventure).
+Æbler, planker, sten, flag, kister, vand og tal er tegnet i kode (`src/systems/sprites.js`).
