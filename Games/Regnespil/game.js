@@ -2,11 +2,12 @@ import BootScene from './src/scenes/BootScene.js';
 import OverworldScene from './src/scenes/OverworldScene.js';
 import ZoneScene from './src/scenes/ZoneScene.js';
 
-// Lav intern opløsning (20 x 11 fliser á 16 px), skaleret op. Holder Pi 3B glad.
+// Lav intern opløsning (40 x 22 fliser á 16 px), skaleret op. Holder Pi 3B glad.
+// Hovedkortet vises i 1:1, så hele kortet kan ses. Zonerne zoomer 2x ind.
 const config = {
   type: Phaser.AUTO,
-  width: 320,
-  height: 176,
+  width: 640,
+  height: 352,
   parent: 'game-container',
   backgroundColor: '#9bb848',
   pixelArt: true,
