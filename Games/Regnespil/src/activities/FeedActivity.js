@@ -1,7 +1,7 @@
 import Activity from './Activity.js';
 import AppleTree from '../objects/AppleTree.js';
 import Pig from '../objects/Pig.js';
-import { makeAdditionTask, applesForTrees } from '../systems/tasks.js';
+import { makeTask, applesForTrees } from '../systems/tasks.js';
 
 // Sultent dyr: pluk det rigtige antal æbler fra to træer og læg dem på stubben.
 
@@ -19,7 +19,7 @@ export default class FeedActivity extends Activity {
   }
 
   newTask() {
-    super.newTask(makeAdditionTask(this.task));
+    super.newTask(makeTask(this.op, this.task));
     const [na, nb] = applesForTrees(this.task, this.baseSupport === 'items' ? 1 : 2);
     this.treeAStart = na;
     this.treeBStart = nb;

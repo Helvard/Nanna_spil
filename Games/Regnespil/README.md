@@ -10,8 +10,8 @@ billeder og tal.
 | Zone | Matematik | Status |
 | --- | --- | --- |
 | Plus-land | + med resultat 0–10 | Bygget |
-| Minus-land | − inden for 0–10 | Låst, "kommer snart" (hammer på huset) |
-| Store Plus-land | + op til 20 | Låst (hængelås) |
+| Minus-land | − inden for 0–10 (svaret er aldrig 0) | Bygget |
+| Store Plus-land | + op til 20 | Ikke bygget endnu (hammer på huset, når Minus-land er klaret) |
 
 ## Plus-land: de 5 destinationer
 
@@ -29,6 +29,17 @@ En destination er klaret ved første rigtige svar og får et flag. Den kan spill
 Forkerte svar koster intet; efter to forkerte forsøg kommer genstandene frem i boblen.
 Broerne er også veje: bro 1 åbner højre halvdel af kortet, bro 2 fører ud til skattekisten.
 
+Når alle 5 er klaret, åbner kisten, og der kommer en lysende dør frem ved siden af den.
+Går hun ind i døren, kommer hun tilbage til hovedkortet, hvor stammerne foran den næste
+zone ruller væk.
+
+## Minus-land
+
+Samme fem destinationer og samme faldende hjælp som Plus-land, men på et mørkere skovkort
+med et vildsvin i stedet for grisen. I boblen vises de ting, der tages væk, med et rødt kryds.
+Ved det første vildsvin har træet præcis så mange æbler som det første tal, så hun kan tage dem
+der skal væk og fodre med resten. Senere er der lidt flere æbler, end der skal bruges.
+
 ## Styring
 
 | Tast | Hvad |
@@ -44,9 +55,9 @@ i incognito, forsvinder det ved genstart.
 
 ## Filer
 
-- `game.js` – Phaser-opsætning (320 x 176 px, skaleret op)
+- `game.js` – Phaser-opsætning (640 x 352 px; zonerne er zoomet 1,5 gange)
 - `src/scenes/` – indlæsning, hovedkort (`OverworldScene`) og zonekort (`ZoneScene`)
-- `src/zones/plus.js` – Plus-lands kort: stier, floder, destinationer. En ny zone er en ny fil her
+- `src/zones/plus.js`, `src/zones/minus.js` – zonernes kort: stier, floder, destinationer, dør. En ny zone er en ny fil her plus en linje i `ZONES` i `src/systems/progress.js`
 - `src/activities/` – de tre aktivitetstyper (sulten dyr, bro, talsten)
 - `src/objects/` – figur, træ, gris, tankeboble
 - `src/systems/` – opgaver, fremskridt, jord/vand, lydeffekter, pixel-tegninger

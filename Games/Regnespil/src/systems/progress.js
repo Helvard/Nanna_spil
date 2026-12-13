@@ -7,7 +7,7 @@ export const DESTINATIONS_PER_ZONE = 5;
 // Rækkefølgen af zoner på hovedkortet. built = om zonen findes i spillet endnu.
 export const ZONES = [
   { id: 'plus', built: true },
-  { id: 'minus', built: false },
+  { id: 'minus', built: true },
   { id: 'storplus', built: false },
 ];
 

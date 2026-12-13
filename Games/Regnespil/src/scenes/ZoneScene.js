@@ -9,8 +9,9 @@ import {
   loadProgress, saveProgress, resetProgress, clearDestination, isZoneDone, DESTINATIONS_PER_ZONE,
 } from '../systems/progress.js';
 import plusZone from '../zones/plus.js';
+import minusZone from '../zones/minus.js';
 
-const ZONE_CONFIGS = { plus: plusZone };
+const ZONE_CONFIGS = { plus: plusZone, minus: minusZone };
 const ACTIVITY_TYPES = { feed: FeedActivity, bridge: BridgeActivity, stones: StonesActivity };
 const ZOOM = 1.5; // zonekortet vises lidt tættere på end hovedkortet, som vises helt
 
@@ -41,6 +42,7 @@ export default class ZoneScene extends Phaser.Scene {
       paths: cfg.paths,
       water: cfg.rivers,
       seed: cfg.seed,
+      dark: !!cfg.dark,
     });
     this.buildRiverBlockers();
     this.buildDecorations();
@@ -48,13 +50,16 @@ export default class ZoneScene extends Phaser.Scene {
     const cleared = this.progress.zones[this.zoneId].cleared;
     this.activities = cfg.destinations.map((d, index) => {
       const Type = ACTIVITY_TYPES[d.type];
-      return new Type(this, { ...d, index, cleared: cleared[index] }, this.blockers);
+      return new Type(this, {
+        tint: cfg.animalTint, ...d, op: cfg.op, index, cleared: cleared[index],
+      }, this.blockers);
     });
 
     this.buildTreasure();
 
     this.player = new Player(this, cfg.start[0], cfg.start[1]);
     this.physics.add.collider(this.player, this.blockers);
+    if (isZoneDone(this.progress, this.zoneId)) this.showExitDoor(false);
 
     this.exitZone = this.add.zone(cfg.exit.x + cfg.exit.w / 2, cfg.exit.y + cfg.exit.h / 2, cfg.exit.w, cfg.exit.h);
     this.physics.add.existing(this.exitZone, true);
@@ -124,6 +129,25 @@ export default class ZoneScene extends Phaser.Scene {
     this.addBlock(x - 14, y - 10, 28, 10);
   }
 
+  // Døren ved kisten: dukker op, når zonen er klaret, og fører ud til hovedkortet.
+  showExitDoor(animate) {
+    if (this.exitDoor) return;
+    const [x, y] = this.cfg.door;
+    this.exitDoor = this.add.image(x, y, 'door').setOrigin(0.5, 1).setDepth(y).setScale(2);
+    this.tweens.add({ targets: this.exitDoor, alpha: 0.75, duration: 500, yoyo: true, repeat: -1 });
+    if (animate) {
+      this.exitDoor.setScale(2, 0);
+      this.tweens.add({ targets: this.exitDoor, scaleY: 2, duration: 700, ease: 'Back.Out' });
+      sparkle(this, x, y - 10, 14);
+    }
+    const zone = this.add.zone(x, y - 6, 16, 12);
+    this.physics.add.existing(zone, true);
+    this.physics.add.overlap(this.player, zone, () => this.leave());
+    // En stjerne der hopper over døren, så hun kan se, hvor hun skal hen
+    const star = this.add.image(x, y - 40, 'star').setDepth(y + 1);
+    this.tweens.add({ targets: star, y: y - 45, duration: 450, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+  }
+
   // ---------- HUD: 5 flag øverst til højre, ét pr. destination ----------
 
   // HUD-ting ligger fast på skærmen. Med zoom skal positionen regnes om:
@@ -184,6 +208,7 @@ export default class ZoneScene extends Phaser.Scene {
   celebrateZone() {
     this.sfx.gate();
     this.treasure.setTexture('chest_open');
+    this.time.delayedCall(900, () => this.showExitDoor(true));
     const cam = this.cameras.main;
     cam.flash(400, 255, 240, 180);
     // stjerneregn over hele skærmen

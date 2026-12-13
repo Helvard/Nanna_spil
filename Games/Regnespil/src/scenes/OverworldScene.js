@@ -113,6 +113,15 @@ export default class OverworldScene extends Phaser.Scene {
 
     const unlocked = isZoneUnlocked(this.progress, zone.id);
     door.open = unlocked && zone.built;
+    // Netop låst op: vis stammerne, så de kan rulle væk i celebrateNewUnlocks
+    const zi = ZONES.findIndex((z) => z.id === zone.id);
+    const prev = ZONES[zi - 1];
+    door.reveal = door.open && prev && this.from === prev.id
+      && isZoneDone(this.progress, prev.id) && !this.progress.zones[prev.id].unlockShown;
+    if (door.reveal) {
+      door.logs = [-9, 9].map((dx) => this.add.image(door.x + dx, e.y + 10, 'village', 'log')
+        .setOrigin(0.5, 1).setDepth(e.y + 10).setAngle(dx > 0 ? 8 : -8));
+    }
     if (!door.open) {
       // stammer foran døren + et skilt: hængelås (låst) eller hammer (kommer snart)
       door.logs = [-9, 9].map((dx) => this.add.image(door.x + dx, e.y + 10, 'village', 'log')
@@ -163,6 +172,12 @@ export default class OverworldScene extends Phaser.Scene {
     this.time.delayedCall(800, () => {
       this.sfx.gate();
       sparkle(this, next.x, next.y - 20, 14);
+      if (next.reveal && next.logs) {
+        next.logs.forEach((log, k) => this.tweens.add({
+          targets: log, x: log.x + (k ? 40 : -40), y: log.y + 18, angle: k ? 360 : -360, alpha: 0,
+          duration: 900, ease: 'Quad.In', onComplete: () => log.destroy(),
+        }));
+      }
       if (next.icon) this.tweens.add({ targets: next.icon, scale: 2, duration: 300, yoyo: true, repeat: 2 });
     });
   }

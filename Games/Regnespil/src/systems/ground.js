@@ -4,15 +4,23 @@
 export const T = 16;
 
 // Fliser i tileset_floor.png (22 kolonner): indeks = række * 22 + kolonne
+// Arket har to græs-farver side om side: lys (kolonne 0-10) og mørk skovgræs (kolonne 11-21).
 const tile = (col, row) => row * 22 + col;
-const GRASS = tile(0, 12);
-const GRASS_VARIANTS = [tile(1, 12), tile(2, 12), tile(3, 12), tile(4, 12), tile(2, 11), tile(3, 11)];
-const PATH = {
-  T: tile(1, 7), B: tile(1, 9), C: tile(1, 8),
-  TL: tile(0, 7), TR: tile(2, 7), BL: tile(0, 9), BR: tile(2, 9), L: tile(0, 8), R: tile(2, 8),
-};
+function tilesFor(off) {
+  const t = (col, row) => tile(col + off, row);
+  return {
+    GRASS: t(0, 12),
+    // Den mørke halvdel af arket har ikke de samme græstotter i række 11 (tom flise og jord)
+    GRASS_VARIANTS: off ? [t(1, 12), t(2, 12), t(3, 12), t(4, 12)]
+      : [t(1, 12), t(2, 12), t(3, 12), t(4, 12), t(2, 11), t(3, 11)],
+    PATH: {
+      T: t(1, 7), B: t(1, 9), C: t(1, 8),
+      TL: t(0, 7), TR: t(2, 7), BL: t(0, 9), BR: t(2, 9), L: t(0, 8), R: t(2, 8),
+    },
+  };
+}
 
-function pathFrame(isPath, c, r) {
+function pathFrame(PATH, isPath, c, r) {
   const top = !isPath(c, r - 1);
   const bottom = !isPath(c, r + 1);
   const left = !isPath(c - 1, r);
@@ -31,7 +39,8 @@ function pathFrame(isPath, c, r) {
 // paths: liste af [kolonne, række, bredde, højde] i fliser.
 // Stier der går ud over kanten tegnes som om de fortsætter.
 // water: liste af [kolonne, række, bredde, højde] i fliser.
-export function paintGround(scene, cols, rows, { paths = [], water = [], seed = 'regnespil' } = {}) {
+export function paintGround(scene, cols, rows, { paths = [], water = [], seed = 'regnespil', dark = false } = {}) {
+  const { GRASS, GRASS_VARIANTS, PATH } = tilesFor(dark ? 11 : 0);
   const rng = new Phaser.Math.RandomDataGenerator([seed]);
   const inRects = (rects, c, r) => rects.some(([x, y, w, h]) => c >= x && c < x + w && r >= y && r < y + h);
   const isPath = (c, r) => {
@@ -48,7 +57,7 @@ export function paintGround(scene, cols, rows, { paths = [], water = [], seed = 
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       let frame = GRASS;
-      if (isPath(c, r)) frame = pathFrame(isPath, c, r);
+      if (isPath(c, r)) frame = pathFrame(PATH, isPath, c, r);
       else if (rng.frac() < 0.16) frame = rng.pick(GRASS_VARIANTS);
       rt.drawFrame('floor', frame, c * T, r * T);
     }
