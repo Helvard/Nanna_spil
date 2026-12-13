@@ -34,6 +34,10 @@ export default class OverworldScene extends Phaser.Scene {
 
     const W = COLS * T;
     const H = ROWS * T;
+    // Hovedkortet vises helt på én gang, så hun kan se, hvor hun skal hen: spillet tegnes
+    // i kortets fulde størrelse (i stedet for at zoome kameraet ud, som gør pixels grimme).
+    // ZoneScene sætter størrelsen tilbage til nærbilledet.
+    this.scale.setGameSize(W, H);
     this.physics.world.setBounds(0, 0, W, H);
     this.blockers = this.physics.add.staticGroup();
 

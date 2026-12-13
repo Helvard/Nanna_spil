@@ -15,6 +15,10 @@ const ACTIVITY_TYPES = { feed: FeedActivity, bridge: BridgeActivity, stones: Sto
 
 // Zonekortet: 5 destinationer, hun kan gå frit imellem. Kameraet følger hende.
 
+// Zonens synsfelt: 20 x 11 fliser, samme som game.js.
+const ZOOMED_W = 320;
+const ZOOMED_H = 176;
+
 export default class ZoneScene extends Phaser.Scene {
   constructor() {
     super('Zone');
@@ -25,6 +29,8 @@ export default class ZoneScene extends Phaser.Scene {
   }
 
   create() {
+    // Tilbage til nærbilledet (hovedkortet tegnes i fuld størrelse).
+    this.scale.setGameSize(ZOOMED_W, ZOOMED_H);
     const cfg = ZONE_CONFIGS[this.zoneId];
     this.cfg = cfg;
     this.progress = loadProgress();
