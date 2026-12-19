@@ -20,6 +20,13 @@ Designdokument: https://claude.ai/artifact/SmSz2Yij9ZH97A1pDM9sMU
 
 Ikke med endnu: trailer, lyd, navne på personerne.
 
+## Ny version
+
+Serveren gemmer `.js` og billeder i et år. Derfor står der et versionsnummer i `index.html`
+(`KORESPIL_VERSION`), som hænges på alle spillets filer. **Hæv det ved hver ændring**, ellers kan
+Pi'en blive ved med at køre den gamle kode. En ny kodefil skal også skrives på listen `MODULES` i
+`index.html`.
+
 ## Filer
 
 | Fil | Indhold |

@@ -1,5 +1,8 @@
 // Henter grafik, klipper udsnit ud af arkene og tegner de få småting, der ikke findes i pakkerne.
 
+// Versionsnummeret fra index.html, så nye billeder ikke blandes med gamle fra browserens lager.
+const A = (file) => `assets/${file}?v=${window.KORESPIL_VERSION || 0}`;
+
 export const PEOPLE = ['boy', 'princess', 'green_man', 'cave_girl'];
 
 export default class BootScene extends Phaser.Scene {
@@ -14,16 +17,16 @@ export default class BootScene extends Phaser.Scene {
     this.add.rectangle(w / 2, h / 2, 122, 8).setStrokeStyle(1, 0xffffff);
     this.load.on('progress', (p) => { bar.width = 120 * p; });
 
-    this.load.spritesheet('floor', 'assets/tileset_floor.png', { frameWidth: 16, frameHeight: 16 });
-    this.load.image('houses', 'assets/tileset_house.png');
-    this.load.image('nature', 'assets/tileset_nature.png');
-    this.load.spritesheet('car', 'assets/car_blue.png', { frameWidth: 16, frameHeight: 16 });
+    this.load.spritesheet('floor', A('tileset_floor.png'), { frameWidth: 16, frameHeight: 16 });
+    this.load.image('houses', A('tileset_house.png'));
+    this.load.image('nature', A('tileset_nature.png'));
+    this.load.spritesheet('car', A('car_blue.png'), { frameWidth: 16, frameHeight: 16 });
     for (const name of PEOPLE) {
-      this.load.spritesheet(`char_${name}`, `assets/char_${name}.png`, { frameWidth: 16, frameHeight: 16 });
-      this.load.image(`face_${name}`, `assets/face_${name}.png`);
+      this.load.spritesheet(`char_${name}`, A(`char_${name}.png`), { frameWidth: 16, frameHeight: 16 });
+      this.load.image(`face_${name}`, A(`face_${name}.png`));
     }
-    this.load.spritesheet('heart', 'assets/heart.png', { frameWidth: 16, frameHeight: 16 });
-    this.load.image('shadow', 'assets/Shadow.png');
+    this.load.spritesheet('heart', A('heart.png'), { frameWidth: 16, frameHeight: 16 });
+    this.load.image('shadow', A('Shadow.png'));
   }
 
   create() {
