@@ -54,6 +54,13 @@ const PROPS = [
   { key: 'crate', x: 52 * TILE + 4, y: 14 * TILE - 2 },
 ];
 
+// Parkerede biler ved butikkerne (frame i npc_cars: række = farve, kolonne = retning ned/højre/op/venstre).
+const PARKED = [
+  { x: 38 * TILE + 8, y: 23 * TILE - 2, frame: 0 },
+  { x: 10 * TILE, y: 23 * TILE - 2, frame: 8 },
+  { x: 35 * TILE, y: 3 * TILE + 6, frame: 14 },
+];
+
 // Flise-indeks i tileset_floor (22 kolonner): jordvej på græs, til autotiling.
 const F = (c, r) => r * 22 + c;
 const T = {
@@ -144,6 +151,11 @@ export function buildTown(scene) {
     const y = ty * TILE;
     scene.add.image(x, y, 'nature', 'tree_round').setOrigin(0.5, 1).setDepth(y);
     addWall(x, y - 5, 14, 8);
+  }
+
+  for (const c of PARKED) {
+    scene.add.image(c.x, c.y, 'npc_cars', c.frame).setScale(2).setOrigin(0.5, 0.5).setDepth(c.y + 8);
+    addWall(c.x, c.y, 20, 20);
   }
 
   for (const p of PROPS) {

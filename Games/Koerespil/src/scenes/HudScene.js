@@ -106,7 +106,7 @@ export default class HudScene extends Phaser.Scene {
 
   onGarageOpen({ hearts, price, icon }) {
     this.shopIcon.setTexture(icon).setAngle(0);
-    this.fit(this.shopIcon, 44);
+    this.fit(this.shopIcon, 44, 3);
     // Kun hjulet drejer rundt.
     if (icon === 'wheel_icon') this.shopSpin.resume(); else this.shopSpin.pause();
     this.priceHearts.forEach((h, i) => {

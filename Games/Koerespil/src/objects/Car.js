@@ -16,14 +16,14 @@ const HD = 8;             // car_hd er tegnet 8 gange større end originalen
 
 export default class Car extends Phaser.Physics.Arcade.Sprite {
   constructor(scene, x, y, angle = 0) {
-    super(scene, x, y, 'car_hd');
+    super(scene, x, y, 'car_hd_blue');
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.setScale(2 / HD);
     // Rund krop, så den opfører sig ens i alle retninger (radius 10 px i verden).
     this.body.setCircle(5 * HD, 3 * HD, 3 * HD);
     // Skygge: samme form, mørk og halvgennemsigtig, lidt forskudt mod højre-ned.
-    this.shadow = scene.add.image(x, y, 'car_hd').setScale(2 / HD).setTint(0x000000).setAlpha(0.35);
+    this.shadow = scene.add.image(x, y, 'car_hd_blue').setScale(2 / HD).setTint(0x000000).setAlpha(0.35);
     this.setCollideWorldBounds(true);
 
     this.heading = angle;   // radianer, 0 = mod højre
@@ -37,6 +37,7 @@ export default class Car extends Phaser.Physics.Arcade.Sprite {
     this.passenger = scene.add.container(x, y, [scene.add.image(0, 0, 'bubble'), this.passengerFace])
       .setVisible(false).setDepth(5000);
     this.hasWheels = false;
+    this.color = 'blue';
     this.trailer = null;
     this.updateFrame();
   }
@@ -174,7 +175,16 @@ export default class Car extends Phaser.Physics.Arcade.Sprite {
 
   setWheels(on) {
     this.hasWheels = on;
-    const key = on ? 'car_hd_wheels' : 'car_hd';
+    this.refreshTexture();
+  }
+
+  setColor(color) {
+    this.color = color;
+    this.refreshTexture();
+  }
+
+  refreshTexture() {
+    const key = `car_hd${this.hasWheels ? '_wheels' : ''}_${this.color}`;
     this.setTexture(key);
     this.shadow.setTexture(key);
   }

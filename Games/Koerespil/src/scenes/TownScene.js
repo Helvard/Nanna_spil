@@ -1,5 +1,5 @@
 import Car from '../objects/Car.js';
-import { PEOPLE } from './BootScene.js';
+import { PEOPLE, CAR_COLORS } from './BootScene.js';
 import { buildTown, isMudColumn, TILE, MAP_W, MAP_H } from '../systems/town.js';
 import { loadSave, saveGame } from '../systems/save.js';
 import { initSfx, sfx } from '../systems/sfx.js';
@@ -19,6 +19,8 @@ export const UPGRADES = {
   trailer: { price: 5, icon: 'trailer_icon' },
 };
 const UPGRADE_ORDER = ['wheels', 'trailer'];
+// Når alt er købt, kan bilen males i en ny farve. Det giver hjerterne en ny mening.
+const PAINT_PRICE = 2;
 
 // Store ting, der kun kan fragtes på traileren: tekstur + evt. udsnit.
 export const CARGO = {
@@ -78,6 +80,7 @@ export default class TownScene extends Phaser.Scene {
     });
     this.mudCollider = this.physics.add.collider(this.car, town.mudWalls, () => this.hitMud());
     for (const u of UPGRADE_ORDER) if (this.save[u]) this.installUpgrade(u, false);
+    this.car.setColor(this.save.color);
 
     const cam = this.cameras.main;
     cam.setBounds(0, 0, worldW, worldH);
@@ -120,8 +123,11 @@ export default class TownScene extends Phaser.Scene {
     this.cargoItem = this.add.image(0, 0, 'cargo_fridge').setOrigin(0.5, 1).setVisible(false);
 
     // Mellemrum eller Enter: tag opgaven, eller køb i garagen.
+    // Holder hun ved garagen og har råd, køber hun; ellers tager hun opgaven.
     const press = () => {
-      if (this.phase === 'offer') this.acceptTask();
+      const canBuy = this.atGarage && this.save.hearts >= this.offerFor(this.nextUpgrade()).price;
+      if (canBuy) this.buyUpgrade();
+      else if (this.phase === 'offer') this.acceptTask();
       else if (this.atGarage) this.buyUpgrade();
     };
     this.input.keyboard.on('keydown-SPACE', press);
@@ -168,9 +174,19 @@ export default class TownScene extends Phaser.Scene {
 
   // --- Garagen ---
 
-  // Den første opgradering, hun ikke har endnu (eller null).
+  // Den første opgradering, hun ikke har endnu, eller maling, når alt andet er købt.
   nextUpgrade() {
-    return UPGRADE_ORDER.find((u) => !this.save[u]) || null;
+    return UPGRADE_ORDER.find((u) => !this.save[u]) || 'paint';
+  }
+
+  nextColor() {
+    return CAR_COLORS[(CAR_COLORS.indexOf(this.save.color) + 1) % CAR_COLORS.length];
+  }
+
+  // Pris og ikon for det, garagen sælger.
+  offerFor(name) {
+    if (name === 'paint') return { price: PAINT_PRICE, icon: `car_icon_${this.nextColor()}` };
+    return UPGRADES[name];
   }
 
   missingNeeds(task) {
@@ -179,8 +195,9 @@ export default class TownScene extends Phaser.Scene {
 
   updateGarageIcon() {
     const next = this.nextUpgrade();
-    this.garageIcon.setVisible(!!next);
-    if (next) this.garageIcon.setTexture(UPGRADES[next].icon);
+    this.garageIcon.setTexture(this.offerFor(next).icon);
+    // Maling vises kun, når hun har råd, så den ikke lokker hele tiden.
+    this.garageIcon.setVisible(next !== 'paint' || this.save.hearts >= PAINT_PRICE);
   }
 
   // --- Opgavens faser: offer -> pickup -> deliver -> done (eller garage først) ---
@@ -358,6 +375,7 @@ export default class TownScene extends Phaser.Scene {
         if (this.taskIndex === 0) this.bigParty();
         saveGame(this.save);
         this.events.emit('task-done', this.save.hearts);
+        this.updateGarageIcon();
         this.cameras.main.flash(200, 255, 240, 200);
         this.car.frozen = false;
         this.phase = 'idle';
@@ -372,12 +390,16 @@ export default class TownScene extends Phaser.Scene {
     const p = this.stopPoint('garage');
     const near = Phaser.Math.Distance.Between(this.car.x, this.car.y, p.x, p.y) < STOP_RADIUS;
     const next = this.nextUpgrade();
-    const open = near && this.car.isStopped && !!next && this.phase !== 'busy';
+    // Efter et køb åbner garagen først igen, når bilen har været væk fra ringen.
+    if (!near) this.justBought = false;
+    // Maling vises kun, når hun har råd til den.
+    const wanted = next !== 'paint' || this.save.hearts >= PAINT_PRICE;
+    const open = near && this.car.isStopped && this.phase !== 'busy' && !this.justBought && wanted;
     if (open && !this.atGarage) {
       this.atGarage = true;
-      const u = UPGRADES[next];
+      const u = this.offerFor(next);
       this.events.emit('garage-open', { hearts: this.save.hearts, price: u.price, icon: u.icon });
-    } else if (!open && this.atGarage && !near) {
+    } else if (!open && this.atGarage && (!near || !wanted)) {
       this.atGarage = false;
       this.events.emit('garage-close');
     }
@@ -385,8 +407,7 @@ export default class TownScene extends Phaser.Scene {
 
   buyUpgrade() {
     const next = this.nextUpgrade();
-    if (!next) return;
-    const { price } = UPGRADES[next];
+    const { price } = this.offerFor(next);
     if (this.save.hearts < price) {
       this.events.emit('garage-too-poor');
       sfx.no();
@@ -395,9 +416,11 @@ export default class TownScene extends Phaser.Scene {
     }
     this.save.hearts -= price;
     sfx.buy();
-    this.save[next] = true;
+    if (next === 'paint') this.save.color = this.nextColor();
+    else this.save[next] = true;
     saveGame(this.save);
     this.atGarage = false;
+    this.justBought = true;
     this.installUpgrade(next, true);
     this.updateGarageIcon();
     this.events.emit('upgrade-bought', this.save.hearts);
@@ -414,6 +437,7 @@ export default class TownScene extends Phaser.Scene {
       this.mudCollider.active = false;
     }
     if (name === 'trailer') this.car.setTrailer(true);
+    if (name === 'paint') this.car.setColor(this.save.color);
     if (!withShow) return;
     this.cameras.main.flash(250, 255, 255, 255);
     const s = this.car.scaleX;
