@@ -5,9 +5,9 @@ const KEY = 'koerespil-v1';
 export function loadSave() {
   try {
     const data = JSON.parse(localStorage.getItem(KEY) || '{}');
-    return { hearts: data.hearts || 0, taskIndex: data.taskIndex || 0 };
+    return { hearts: data.hearts || 0, taskIndex: data.taskIndex || 0, wheels: !!data.wheels };
   } catch {
-    return { hearts: 0, taskIndex: 0 };
+    return { hearts: 0, taskIndex: 0, wheels: false };
   }
 }
 

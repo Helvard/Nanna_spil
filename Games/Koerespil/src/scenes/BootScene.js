@@ -1,5 +1,7 @@
 // Henter grafik, klipper udsnit ud af arkene og tegner de få småting, der ikke findes i pakkerne.
 
+export const PEOPLE = ['boy', 'princess', 'green_man', 'cave_girl'];
+
 export default class BootScene extends Phaser.Scene {
   constructor() {
     super('Boot');
@@ -16,42 +18,62 @@ export default class BootScene extends Phaser.Scene {
     this.load.image('houses', 'assets/tileset_house.png');
     this.load.image('nature', 'assets/tileset_nature.png');
     this.load.spritesheet('car', 'assets/car_blue.png', { frameWidth: 16, frameHeight: 16 });
-    this.load.spritesheet('ninja', 'assets/ninja.png', { frameWidth: 16, frameHeight: 16 });
+    for (const name of PEOPLE) {
+      this.load.spritesheet(`char_${name}`, `assets/char_${name}.png`, { frameWidth: 16, frameHeight: 16 });
+      this.load.image(`face_${name}`, `assets/face_${name}.png`);
+    }
     this.load.spritesheet('heart', 'assets/heart.png', { frameWidth: 16, frameHeight: 16 });
     this.load.image('shadow', 'assets/Shadow.png');
   }
 
   create() {
     // Udsnit af huse og natur (koordinater i pixels på arkene).
+    // Bageriet er tre bageovne; de små gryder ved siden af på arket viskes ud først.
+    const sheet = this.textures.get('houses').getSourceImage();
+    const copy = this.textures.createCanvas('houses_clean', sheet.width, sheet.height);
+    copy.getContext().drawImage(sheet, 0, 0);
+    copy.getContext().clearRect(496, 176, 32, 15);
+    copy.refresh();
+    this.textures.remove('houses');
+    this.textures.addCanvas('houses', copy.getCanvas());
     const houses = this.textures.get('houses');
     houses.add('house_orange', 0, 0, 0, 64, 48);
     houses.add('house_orange2', 0, 128, 0, 64, 48);
     houses.add('house_red', 0, 192, 0, 64, 48);
     houses.add('shop_blue', 0, 256, 0, 48, 48);
     houses.add('shop_green', 0, 304, 0, 64, 48);
+    houses.add('garage', 0, 464, 0, 64, 64);
+    houses.add('farm', 0, 400, 112, 64, 112);
+    houses.add('bakery', 0, 464, 176, 64, 64);
+    houses.add('barrel', 0, 256, 232, 16, 24);
+    houses.add('crate', 0, 304, 224, 16, 16);
     const nature = this.textures.get('nature');
     nature.add('tree_round', 0, 0, 0, 32, 32);
     nature.add('tree_pine', 0, 32, 0, 32, 32);
 
-    // Ninja-arket: kolonner = retning (ned, op, venstre, højre), rækker 0-3 = gå-cyklus.
-    ['down', 'up', 'left', 'right'].forEach((dir, col) => {
-      this.anims.create({
-        key: `walk-${dir}`,
-        frames: [0, 1, 2, 3].map((row) => ({ key: 'ninja', frame: row * 4 + col })),
-        frameRate: 8,
-        repeat: -1,
+    // Figur-arkene: kolonner = retning (ned, op, venstre, højre), rækker 0-3 = gå-cyklus.
+    for (const name of PEOPLE) {
+      ['down', 'up', 'left', 'right'].forEach((dir, col) => {
+        this.anims.create({
+          key: `walk-${name}-${dir}`,
+          frames: [0, 1, 2, 3].map((row) => ({ key: `char_${name}`, frame: row * 4 + col })),
+          frameRate: 8,
+          repeat: -1,
+        });
       });
-    });
+    }
 
     this.makeTextures();
-    this.makeSmoothCar();
+    this.makeSmoothCar('car_hd', false);
+    this.makeSmoothCar('car_hd_wheels', true);
     this.scene.start('Town');
   }
 
   // Bilen drejer frit, så den tegnes fra den lige opadvendte tegning, forstørret 8 gange
   // med skarpe pixels og derefter vist med blød filtrering. Så bliver den ikke takket på skrå.
   // Den indbyggede skygge (næsten sort) fjernes; skyggen tegnes separat under bilen.
-  makeSmoothCar() {
+  // Med `bigWheels` får bilen store terrænhjul, der stikker ud til siderne.
+  makeSmoothCar(key, bigWheels) {
     const S = 8;
     const src = this.textures.getFrame('car', 0);
     const img = src.source.image;
@@ -66,8 +88,16 @@ export default class BootScene extends Phaser.Scene {
       if (p[i] < 30 && p[i + 1] < 30 && p[i + 2] < 30) p[i + 3] = 0;
     }
     tctx.putImageData(data, 0, 0);
+    if (bigWheels) {
+      for (const [x, y] of [[2, 3], [12, 3], [2, 10], [12, 10]]) {
+        tctx.fillStyle = '#2e2a2a';
+        tctx.fillRect(x, y, 2, 4);
+        tctx.fillStyle = '#8c8a86';
+        tctx.fillRect(x + (x < 8 ? 0 : 1), y + 1, 1, 2);
+      }
+    }
 
-    const tex = this.textures.createCanvas('car_hd', 16 * S, 16 * S);
+    const tex = this.textures.createCanvas(key, 16 * S, 16 * S);
     const ctx = tex.getContext();
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(tmp, 0, 0, 16 * S, 16 * S);
@@ -111,6 +141,21 @@ export default class BootScene extends Phaser.Scene {
     g.fillRoundedRect(1, 1, 18, 17, 4);
     g.fillTriangle(8, 17, 12, 17, 10, 21);
     g.generateTexture('bubble', 20, 24);
+    g.clear();
+
+    // Terrænhjul til opgaveskærmen og garagen.
+    g.fillStyle(0x2e2a2a, 1);
+    g.fillCircle(12, 12, 12);
+    g.fillStyle(0x4a4444, 1);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      g.fillCircle(12 + Math.cos(a) * 10, 12 + Math.sin(a) * 10, 2.5);
+    }
+    g.fillStyle(0x8c8a86, 1);
+    g.fillCircle(12, 12, 5);
+    g.fillStyle(0xd8d4cc, 1);
+    g.fillCircle(12, 12, 2);
+    g.generateTexture('wheel_icon', 24, 24);
     g.destroy();
   }
 }

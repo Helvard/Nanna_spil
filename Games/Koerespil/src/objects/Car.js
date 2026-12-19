@@ -7,6 +7,7 @@ const BRAKE = 280;        // px/s² når hun bremser
 const FRICTION = 180;     // px/s² når hun slipper (stopper på godt et halvt sekund)
 const MAX_ROAD = 115;     // topfart på vejen
 const MAX_GRASS = 55;     // topfart på græs
+const MAX_OFFROAD = 80;   // topfart på græs og i mudder med terrænhjul
 const MAX_REVERSE = 40;
 const TURN = 2.8;         // radianer/s ved fuld fart
 const WHEEL_IN = 6;       // pr. sekund: så hurtigt rattet drejes helt ud (1/6 s)
@@ -32,16 +33,18 @@ export default class Car extends Phaser.Physics.Arcade.Sprite {
     this.cursors = scene.input.keyboard.createCursorKeys();
 
     // Lille boble over bilen med passageren i, så man kan se, hvem der er med.
-    this.passenger = scene.add.container(x, y, [
-      scene.add.image(0, 0, 'bubble'),
-      scene.add.sprite(0, -1, 'ninja', 0).setScale(0.85),
-    ]).setVisible(false).setDepth(5000);
+    this.passengerFace = scene.add.sprite(0, -1, 'char_boy', 0).setScale(0.85);
+    this.passenger = scene.add.container(x, y, [scene.add.image(0, 0, 'bubble'), this.passengerFace])
+      .setVisible(false).setDepth(5000);
+    this.hasWheels = false;
     this.updateFrame();
   }
 
-  update(dt, onRoad) {
+  // `ground` er 'road', 'grass' eller 'mud'.
+  update(dt, ground) {
     const { left, right, up, down } = this.cursors;
-    const max = onRoad ? MAX_ROAD : MAX_GRASS;
+    let max = MAX_ROAD;
+    if (ground !== 'road') max = this.hasWheels ? MAX_OFFROAD : MAX_GRASS;
     const gas = !this.frozen && up.isDown;
     const brake = !this.frozen && down.isDown;
 
@@ -96,7 +99,15 @@ export default class Car extends Phaser.Physics.Arcade.Sprite {
     return Math.abs(this.speed) < 14;
   }
 
-  showPassenger(visible) {
-    this.passenger.setVisible(visible);
+  showPassenger(name) {
+    if (name) this.passengerFace.setTexture(`char_${name}`, 0);
+    this.passenger.setVisible(!!name);
+  }
+
+  setWheels(on) {
+    this.hasWheels = on;
+    const key = on ? 'car_hd_wheels' : 'car_hd';
+    this.setTexture(key);
+    this.shadow.setTexture(key);
   }
 }
