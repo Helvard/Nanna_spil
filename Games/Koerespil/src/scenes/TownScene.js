@@ -146,6 +146,10 @@ export default class TownScene extends Phaser.Scene {
 
     this.scene.launch('Hud', { hearts: this.save.hearts });
 
+    // Helt nyt spil: vis piletasterne, indtil bilen har kørt et stykke.
+    this.needsDriveHint = this.save.hearts === 0 && this.save.taskIndex === 0;
+    this.drivenSinceStart = 0;
+
     this.phase = 'idle';
     this.atGarage = false;
     this.lastMudHit = 0;
@@ -500,6 +504,16 @@ export default class TownScene extends Phaser.Scene {
     this.checkGarage();
     sfx.engine(this.car.speed);
     this.fx.trail(this.car, this.groundAt(this.car.x, this.car.y));
+    if (this.needsDriveHint) {
+      this.drivenSinceStart += Math.abs(this.car.speed) * dt;
+      // Hjælpen vises, når hun har taget den første opgave, og forsvinder efter lidt kørsel.
+      const show = this.phase === 'pickup' && this.drivenSinceStart < 60;
+      if (show !== this.hintShown) {
+        this.hintShown = show;
+        this.events.emit('show-arrows-hint', show);
+      }
+      if (this.drivenSinceStart >= 60) this.needsDriveHint = false;
+    }
 
     let target = null;
     if (this.phase === 'garage') target = this.stopPoint('garage');
