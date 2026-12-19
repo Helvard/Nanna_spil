@@ -19,6 +19,7 @@ Designdokument: https://claude.ai/artifact/SmSz2Yij9ZH97A1pDM9sMU
 - Mudderet spærrer, indtil bilen har terrænhjul. Hjulene købes i garagen for 3 hjerter: kør hen og hold
   stille i ringen, og tryk mellemrum. Bilen får synlige store hjul
 - Traileren købes i garagen for 5 hjerter, når den første fragt-opgave dukker op. Den hænger bag bilen og svinger med i sving
+- Liv i byen (`src/systems/effects.js`): støv bag bilen, mudderstænk, sommerfugle, konfetti ved hver aflevering og stor fest, når alle opgaver er klaret
 - Hjerter, opgave, hjul og trailer gemmes i browseren (`localStorage`, nøgle `koerespil-v1`)
 
 Ikke med endnu: navne på personerne, båd, lys.
