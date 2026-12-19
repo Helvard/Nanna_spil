@@ -14,6 +14,7 @@ Designdokument: https://claude.ai/artifact/SmSz2Yij9ZH97A1pDM9sMU
 - Bilen kører langsommere på græs; huse og træer stopper den blødt
 - 4 faste personer, hver med sit eget hus, og 16 opgaver, der kommer i fast rækkefølge og starter forfra
 - Fragt-opgaver: store ting (køleskab, sofa, kasse, tønde) skal fragtes på en trailer
+- Første gang vises piletasterne nederst på skærmen, indtil bilen har kørt et stykke
 - Mellemrum (eller Enter) tager opgaven. H dytter med hornet, M slår musikken til og fra
 - Lyde laves i browseren (`src/systems/sfx.js`): horn, motor, glade toner ved opgaver og hjerter, plask i mudder
 - Mudderet spærrer, indtil bilen har terrænhjul. Hjulene købes i garagen for 3 hjerter: kør hen og hold

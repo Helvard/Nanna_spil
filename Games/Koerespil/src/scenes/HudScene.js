@@ -67,7 +67,12 @@ export default class HudScene extends Phaser.Scene {
     this.keyHint = this.add.image(this.panel.x, this.panel.y + PANEL_H / 2 + 16, 'key_space').setVisible(false);
     this.tweens.add({ targets: this.keyHint, scale: 1.15, duration: 400, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
 
+    // Første gang: piletasterne vises og vipper, indtil hun giver gas.
+    this.arrowsHint = this.add.image(w / 2, this.scale.height - 50, 'key_arrows').setScale(1.5).setVisible(false);
+    this.tweens.add({ targets: this.arrowsHint, y: '-=4', duration: 450, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+
     const town = this.scene.get('Town');
+    town.events.on('show-arrows-hint', (on) => this.arrowsHint.setVisible(on), this);
     town.events.on('task-offer', this.onOffer, this);
     town.events.on('task-accepted', this.onAccepted, this);
     town.events.on('task-picked-up', this.onPickedUp, this);

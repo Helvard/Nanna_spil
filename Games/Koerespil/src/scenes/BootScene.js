@@ -203,6 +203,30 @@ export default class BootScene extends Phaser.Scene {
     g.generateTexture('key_space', 40, 16);
     g.clear();
 
+    // Piletasterne (op i midten øverst, venstre-ned-højre nederst), til hjælpen i starten.
+    const key = (x, y, dir) => {
+      g.fillStyle(0x3a3a4a, 1);
+      g.fillRoundedRect(x, y + 2, 16, 15, 3);
+      g.fillStyle(0xf4f1e8, 1);
+      g.fillRoundedRect(x, y, 16, 14, 3);
+      g.fillStyle(0x3a3a4a, 1);
+      const cx = x + 8;
+      const cy = y + 7;
+      const pts = {
+        up: [[cx, cy - 4], [cx - 4, cy + 3], [cx + 4, cy + 3]],
+        down: [[cx, cy + 4], [cx - 4, cy - 3], [cx + 4, cy - 3]],
+        left: [[cx - 4, cy], [cx + 3, cy - 4], [cx + 3, cy + 4]],
+        right: [[cx + 4, cy], [cx - 3, cy - 4], [cx - 3, cy + 4]],
+      }[dir];
+      g.fillTriangle(pts[0][0], pts[0][1], pts[1][0], pts[1][1], pts[2][0], pts[2][1]);
+    };
+    key(18, 0, 'up');
+    key(0, 18, 'left');
+    key(18, 18, 'down');
+    key(36, 18, 'right');
+    g.generateTexture('key_arrows', 52, 36);
+    g.clear();
+
     // Lille boble over bilen med passageren i.
     g.fillStyle(0x3a3a4a, 1);
     g.fillRoundedRect(0, 0, 20, 19, 5);
