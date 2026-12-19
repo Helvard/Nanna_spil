@@ -12,14 +12,16 @@ Designdokument: https://claude.ai/artifact/SmSz2Yij9ZH97A1pDM9sMU
 - En by med ringvej og kryds, huse og træer, og til højre et mudderområde med en bondegård og et bageri
 - Almindelig bilstyring: op = gas, ned = bremse/bak, venstre/højre drejer (rattet retter selv op)
 - Bilen kører langsommere på græs; huse og træer stopper den blødt
-- 4 faste personer, hver med sit eget hus, og 8 opgaver, der kommer i fast rækkefølge og starter forfra
+- 4 faste personer, hver med sit eget hus, og 16 opgaver, der kommer i fast rækkefølge og starter forfra
+- Fragt-opgaver: store ting (køleskab, sofa, kasse, tønde) skal fragtes på en trailer
 - Mellemrum (eller Enter) tager opgaven. H dytter med hornet, M slår musikken til og fra
 - Lyde laves i browseren (`src/systems/sfx.js`): horn, motor, glade toner ved opgaver og hjerter, plask i mudder
 - Mudderet spærrer, indtil bilen har terrænhjul. Hjulene købes i garagen for 3 hjerter: kør hen og hold
   stille i ringen, og tryk mellemrum. Bilen får synlige store hjul
-- Hjerter, opgave og hjul gemmes i browseren (`localStorage`, nøgle `koerespil-v1`)
+- Traileren købes i garagen for 5 hjerter, når den første fragt-opgave dukker op. Den hænger bag bilen og svinger med i sving
+- Hjerter, opgave, hjul og trailer gemmes i browseren (`localStorage`, nøgle `koerespil-v1`)
 
-Ikke med endnu: trailer, navne på personerne.
+Ikke med endnu: navne på personerne, båd, lys.
 
 ## Ny version
 
@@ -34,7 +36,7 @@ Pi'en blive ved med at køre den gamle kode. En ny kodefil skal også skrives p�
 | --- | --- |
 | `src/scenes/TownScene.js` | Byen, bilen, personerne, opgaverne og garagen |
 | `src/scenes/HudScene.js` | Hjerte-tæller, opgaveskærm og garageskærm, uden zoom |
-| `src/objects/Car.js` | Bilstyring, passager-boble og terrænhjul |
+| `src/objects/Car.js` | Bilstyring, passager-boble, terrænhjul og trailer |
 | `src/systems/town.js` | Vejnet, mudder, steder, træer og autotiling af jordvejen |
 
 ## Grafik
