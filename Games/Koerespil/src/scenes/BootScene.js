@@ -3,6 +3,9 @@
 // Versionsnummeret fra index.html, så nye billeder ikke blandes med gamle fra browserens lager.
 const A = (file) => `assets/${file}?v=${window.KORESPIL_VERSION || 0}`;
 
+// Bilens farver, i den rækkefølge malerværkstedet tilbyder dem.
+export const CAR_COLORS = ['blue', 'red', 'green', 'yellow'];
+
 export const PEOPLE = ['boy', 'princess', 'green_man', 'cave_girl'];
 
 export default class BootScene extends Phaser.Scene {
@@ -20,7 +23,8 @@ export default class BootScene extends Phaser.Scene {
     this.load.spritesheet('floor', A('tileset_floor.png'), { frameWidth: 16, frameHeight: 16 });
     this.load.image('houses', A('tileset_house.png'));
     this.load.image('nature', A('tileset_nature.png'));
-    this.load.spritesheet('car', A('car_blue.png'), { frameWidth: 16, frameHeight: 16 });
+    for (const c of CAR_COLORS) this.load.spritesheet(`car_${c}`, A(`car_${c}.png`), { frameWidth: 16, frameHeight: 16 });
+    this.load.spritesheet('npc_cars', A('npc_cars.png'), { frameWidth: 16, frameHeight: 16 });
     for (const name of PEOPLE) {
       this.load.spritesheet(`char_${name}`, A(`char_${name}.png`), { frameWidth: 16, frameHeight: 16 });
       this.load.image(`face_${name}`, A(`face_${name}.png`));
@@ -68,8 +72,15 @@ export default class BootScene extends Phaser.Scene {
     }
 
     this.makeTextures();
-    this.makeSmoothCar('car_hd', false);
-    this.makeSmoothCar('car_hd_wheels', true);
+    for (const c of CAR_COLORS) {
+      this.makeSmoothCar(`car_hd_${c}`, false, `car_${c}`);
+      this.makeSmoothCar(`car_hd_wheels_${c}`, true, `car_${c}`);
+      // Lille ikon af bilen til garageskærmen (malerværkstedet).
+      this.makePixelArt(`car_icon_${c}`, 16, 16, (ctx) => {
+        const f = this.textures.getFrame(`car_${c}`, 0);
+        ctx.drawImage(f.source.image, f.cutX, f.cutY, 16, 16, 0, 0, 16, 16);
+      });
+    }
     this.makeSmooth('trailer_hd', 16, 16, (c) => {
       // Trailer set fra oven, trækstang opad.
       c.fillStyle = '#2e2a2a'; c.fillRect(7, 0, 2, 4);           // trækstang
@@ -85,9 +96,9 @@ export default class BootScene extends Phaser.Scene {
   // med skarpe pixels og derefter vist med blød filtrering. Så bliver den ikke takket på skrå.
   // Den indbyggede skygge (næsten sort) fjernes; skyggen tegnes separat under bilen.
   // Med `bigWheels` får bilen store terrænhjul, der stikker ud til siderne.
-  makeSmoothCar(key, bigWheels) {
+  makeSmoothCar(key, bigWheels, srcKey) {
     const S = 8;
-    const src = this.textures.getFrame('car', 0);
+    const src = this.textures.getFrame(srcKey, 0);
     const img = src.source.image;
     const tmp = document.createElement('canvas');
     tmp.width = 16;

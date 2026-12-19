@@ -20,7 +20,9 @@ Designdokument: https://claude.ai/artifact/SmSz2Yij9ZH97A1pDM9sMU
   stille i ringen, og tryk mellemrum. Bilen får synlige store hjul
 - Traileren købes i garagen for 5 hjerter, når den første fragt-opgave dukker op. Den hænger bag bilen og svinger med i sving
 - Liv i byen (`src/systems/effects.js`): støv bag bilen, mudderstænk, sommerfugle, konfetti ved hver aflevering og stor fest, når alle opgaver er klaret
-- Hjerter, opgave, hjul og trailer gemmes i browseren (`localStorage`, nøgle `koerespil-v1`)
+- Malerværksted: når hjul og trailer er købt, kan bilen males rød, grøn, gul og blå igen for 2 hjerter (vises kun, når hun har råd)
+- Parkerede biler ved butikkerne
+- Hjerter, opgave, hjul, trailer og farve gemmes i browseren (`localStorage`, nøgle `koerespil-v1`)
 
 Ikke med endnu: navne på personerne, båd, lys.
 
@@ -45,5 +47,5 @@ Pi'en blive ved med at køre den gamle kode. En ny kodefil skal også skrives p�
 | Del | Kilde | Licens |
 | --- | --- | --- |
 | Fliser, huse, træer, figurer, ansigter, hjerte | [Ninja Adventure](https://pixel-boy.itch.io/ninja-adventure-asset-pack) af Pixel-boy | CC0 |
-| Bilen | Mini Pixel Pack 2 af GrafxKid | CC0 |
+| Bilen i fire farver og de parkerede biler | Mini Pixel Pack 2 af GrafxKid | CC0 |
 | Musik (`music.ogg`) | Ninja Adventure af Pixel-boy (samme som Regnespil) | CC0 |
