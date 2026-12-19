@@ -3,6 +3,7 @@ import { PEOPLE } from './BootScene.js';
 import { buildTown, isMudColumn, TILE, MAP_W, MAP_H } from '../systems/town.js';
 import { loadSave, saveGame } from '../systems/save.js';
 import { initSfx, sfx } from '../systems/sfx.js';
+import { Effects } from '../systems/effects.js';
 
 // Hvor hver person bor.
 const HOMES = {
@@ -98,6 +99,10 @@ export default class TownScene extends Phaser.Scene {
     this.garageIcon = this.add.image(g.door.x, g.top - 8, 'wheel_icon').setScale(0.6).setDepth(6000);
     this.tweens.add({ targets: this.garageIcon, y: '-=3', duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     this.updateGarageIcon();
+
+    this.fx = new Effects(this);
+    this.fx.butterflies(6, { x: 6 * TILE, y: 6 * TILE, w: 36 * TILE, h: 18 * TILE });
+    this.fx.butterflies(3, { x: 51 * TILE, y: 3 * TILE, w: 13 * TILE, h: 24 * TILE });
 
     this.taskIndex = this.save.taskIndex % TASKS.length;
 
@@ -333,6 +338,8 @@ export default class TownScene extends Phaser.Scene {
   }
 
   giveHeart() {
+    const door = this.places[this.task.to].door;
+    this.fx.confetti(door.x, door.y - 10, 18);
     // Hjertet over målet flyver ned til bilen, og tælleren i hjørnet går én op.
     this.tweens.add({
       targets: this.goalHeart,
@@ -347,6 +354,8 @@ export default class TownScene extends Phaser.Scene {
         sfx.heart();
         this.taskIndex = (this.taskIndex + 1) % TASKS.length;
         this.save.taskIndex = this.taskIndex;
+        // Alle opgaver klaret: stor fest, før de starter forfra.
+        if (this.taskIndex === 0) this.bigParty();
         saveGame(this.save);
         this.events.emit('task-done', this.save.hearts);
         this.cameras.main.flash(200, 255, 240, 200);
@@ -431,6 +440,16 @@ export default class TownScene extends Phaser.Scene {
     }
   }
 
+  bigParty() {
+    for (let i = 0; i < 5; i++) {
+      this.time.delayedCall(i * 250, () => {
+        this.fx.confetti(this.car.x + Phaser.Math.Between(-60, 60), this.car.y + Phaser.Math.Between(-30, 10), 30);
+        sfx.heart();
+      });
+    }
+    for (const who of PEOPLE) this.time.delayedCall(300, () => this.cheer(who));
+  }
+
   honk() {
     sfx.horn();
     this.car.honk();
@@ -456,6 +475,7 @@ export default class TownScene extends Phaser.Scene {
     this.car.update(dt, this.groundAt(this.car.x, this.car.y));
     this.checkGarage();
     sfx.engine(this.car.speed);
+    this.fx.trail(this.car, this.groundAt(this.car.x, this.car.y));
 
     let target = null;
     if (this.phase === 'garage') target = this.stopPoint('garage');
