@@ -37,6 +37,7 @@ export default class Car extends Phaser.Physics.Arcade.Sprite {
     this.passenger = scene.add.container(x, y, [scene.add.image(0, 0, 'bubble'), this.passengerFace])
       .setVisible(false).setDepth(5000);
     this.hasWheels = false;
+    this.trailer = null;
     this.updateFrame();
   }
 
@@ -79,6 +80,7 @@ export default class Car extends Phaser.Physics.Arcade.Sprite {
     this.setVelocity(Math.cos(this.heading) * this.speed, Math.sin(this.heading) * this.speed);
     this.updateFrame();
     this.setDepth(this.y + 8);
+    this.updateTrailer();
     // Boblen vipper blidt op og ned.
     const bob = Math.round(Math.sin(this.scene.time.now / 250));
     this.passenger.setPosition(Math.round(this.x), Math.round(this.y - 26) + bob);
@@ -120,6 +122,54 @@ export default class Car extends Phaser.Physics.Arcade.Sprite {
         onComplete: () => line.destroy(),
       });
     }
+  }
+
+  // Traileren hænger i en krog bag bilen og trækkes efter den, så den svinger pænt i sving.
+  setTrailer(on) {
+    if (!on || this.trailer) return;
+    const s = this.scene;
+    const img = s.add.image(this.x, this.y, 'trailer_hd').setScale(1.4 / HD);
+    const shadow = s.add.image(this.x, this.y, 'trailer_hd').setScale(1.4 / HD).setTint(0x000000).setAlpha(0.35);
+    const cargo = s.add.image(0, 0, 'cargo_fridge').setVisible(false);
+    this.trailer = {
+      img, shadow, cargo,
+      x: this.x - Math.cos(this.heading) * 20,
+      y: this.y - Math.sin(this.heading) * 20,
+      angle: this.heading,
+    };
+    this.updateTrailer();
+  }
+
+  updateTrailer() {
+    const t = this.trailer;
+    if (!t) return;
+    const hx = this.x - Math.cos(this.heading) * 12;
+    const hy = this.y - Math.sin(this.heading) * 12;
+    let dx = t.x - hx;
+    let dy = t.y - hy;
+    const d = Math.hypot(dx, dy) || 1;
+    const L = 10;
+    t.x = hx + (dx / d) * L;
+    t.y = hy + (dy / d) * L;
+    t.angle = Math.atan2(hy - t.y, hx - t.x);
+    const rot = t.angle + Math.PI / 2;
+    // Dybden følger y ligesom bilen, så det, der er længst nede på skærmen, tegnes øverst.
+    t.img.setPosition(t.x, t.y).setRotation(rot).setDepth(t.y + 7);
+    t.shadow.setPosition(t.x + 2, t.y + 2).setRotation(rot).setDepth(Math.min(t.y, this.y));
+    t.cargo.setPosition(Math.round(t.x), Math.round(t.y)).setDepth(t.y + 7.5);
+  }
+
+  // Hvor en ting skal hen for at komme op på traileren.
+  trailerSpot() {
+    return this.trailer ? { x: this.trailer.x, y: this.trailer.y } : { x: this.x, y: this.y };
+  }
+
+  // Viser en stor ting på traileren (`c` = { key, frame }), eller tømmer den (null).
+  setCargo(c) {
+    if (!this.trailer) return;
+    const img = this.trailer.cargo;
+    if (!c) { img.setVisible(false); return; }
+    img.setTexture(c.key, c.frame).setOrigin(0.5, 0.5).setScale(0.6).setVisible(true);
   }
 
   setWheels(on) {

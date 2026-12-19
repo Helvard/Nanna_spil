@@ -70,6 +70,14 @@ export default class BootScene extends Phaser.Scene {
     this.makeTextures();
     this.makeSmoothCar('car_hd', false);
     this.makeSmoothCar('car_hd_wheels', true);
+    this.makeSmooth('trailer_hd', 16, 16, (c) => {
+      // Trailer set fra oven, trækstang opad.
+      c.fillStyle = '#2e2a2a'; c.fillRect(7, 0, 2, 4);           // trækstang
+      c.fillStyle = '#2e2a2a'; c.fillRect(1, 7, 2, 5); c.fillRect(13, 7, 2, 5); // hjul
+      c.fillStyle = '#3a3a4a'; c.fillRect(2, 3, 12, 12);         // kant
+      c.fillStyle = '#9a6a3a'; c.fillRect(3, 4, 10, 10);         // ladet
+      c.fillStyle = '#7a5030'; c.fillRect(3, 7, 10, 1); c.fillRect(3, 10, 10, 1);
+    });
     this.scene.start('Town');
   }
 
@@ -109,7 +117,54 @@ export default class BootScene extends Phaser.Scene {
     tex.setFilter(Phaser.Textures.FilterMode.LINEAR);
   }
 
+  // Tegner en lille figur på et 1x-lærred og forstørrer den 8 gange, ligesom bilen.
+  makeSmooth(key, w, h, draw) {
+    const S = 8;
+    const tmp = document.createElement('canvas');
+    tmp.width = w;
+    tmp.height = h;
+    draw(tmp.getContext('2d'));
+    const tex = this.textures.createCanvas(key, w * S, h * S);
+    const ctx = tex.getContext();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(tmp, 0, 0, w * S, h * S);
+    tex.refresh();
+    tex.setFilter(Phaser.Textures.FilterMode.LINEAR);
+  }
+
+  // Små pixeltegninger, der ikke findes i pakkerne: køleskab, sofa og trailer-ikon.
+  makePixelArt(key, w, h, draw) {
+    const tex = this.textures.createCanvas(key, w, h);
+    draw(tex.getContext());
+    tex.refresh();
+  }
+
   makeTextures() {
+    this.makePixelArt('cargo_fridge', 12, 18, (c) => {
+      c.fillStyle = '#2f3440'; c.fillRect(0, 0, 12, 18);
+      c.fillStyle = '#eef3f6'; c.fillRect(1, 1, 10, 16);
+      c.fillStyle = '#c9d6de'; c.fillRect(9, 1, 2, 16);
+      c.fillStyle = '#2f3440'; c.fillRect(1, 6, 10, 1);
+      c.fillStyle = '#8c8a86'; c.fillRect(2, 3, 1, 2); c.fillRect(2, 8, 1, 4);
+    });
+    this.makePixelArt('cargo_sofa', 18, 12, (c) => {
+      c.fillStyle = '#3a2228'; c.fillRect(0, 1, 18, 11); c.fillRect(1, 0, 16, 1);
+      c.fillStyle = '#a83a46'; c.fillRect(1, 1, 16, 5);          // ryglæn
+      c.fillStyle = '#c84e5a'; c.fillRect(1, 6, 16, 4);          // sæde
+      c.fillStyle = '#8a2c38'; c.fillRect(1, 6, 3, 5); c.fillRect(14, 6, 3, 5); // armlæn
+      c.fillStyle = '#e07a84'; c.fillRect(5, 7, 4, 1); c.fillRect(10, 7, 3, 1);
+      c.fillStyle = '#3a2228'; c.fillRect(9, 6, 1, 4);
+    });
+    this.makePixelArt('trailer_icon', 26, 18, (c) => {
+      // Trailer set fra siden: lad, hjul og trækstang.
+      c.fillStyle = '#2e2a2a'; c.fillRect(0, 9, 7, 2);
+      c.fillStyle = '#3a3a4a'; c.fillRect(6, 3, 19, 9);
+      c.fillStyle = '#b07a44'; c.fillRect(7, 4, 17, 7);
+      c.fillStyle = '#8a5a30'; c.fillRect(7, 7, 17, 1);
+      c.fillStyle = '#2e2a2a'; c.fillRect(12, 11, 7, 7); c.fillRect(11, 12, 9, 5);
+      c.fillStyle = '#8c8a86'; c.fillRect(14, 13, 3, 3);
+    });
+
     // Gul pil, der peger mod højre (roteres i spillet).
     const g = this.make.graphics({ x: 0, y: 0 }, false);
     g.fillStyle(0x5a3510, 1);

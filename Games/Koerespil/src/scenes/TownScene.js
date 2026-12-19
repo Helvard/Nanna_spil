@@ -12,21 +12,44 @@ const HOMES = {
   cave_girl: 'caveHome',
 };
 
+// Opgraderinger, der sælges i garagen, i den rækkefølge de tilbydes.
+export const UPGRADES = {
+  wheels: { price: 3, icon: 'wheel_icon' },
+  trailer: { price: 5, icon: 'trailer_icon' },
+};
+const UPGRADE_ORDER = ['wheels', 'trailer'];
+
+// Store ting, der kun kan fragtes på traileren: tekstur + evt. udsnit.
+export const CARGO = {
+  fridge: { key: 'cargo_fridge' },
+  sofa: { key: 'cargo_sofa' },
+  crate: { key: 'houses', frame: 'crate' },
+  barrel: { key: 'houses', frame: 'barrel' },
+};
+
 // Opgaverne kommer i denne rækkefølge og starter forfra efter den sidste.
 // Hver person kører ud og hjem igen, så alle står derhjemme, når listen starter forfra.
-// `mud` = målet eller starten ligger bag mudderet og kræver terrænhjul.
+// `who` = en person, der skal køres. `cargo` = en stor ting, der skal fragtes på traileren.
+// `needs` = opgraderinger, opgaven kræver (mudder kræver hjul, store ting kræver trailer).
 const TASKS = [
   { who: 'boy', from: 'boyHome', to: 'shop' },
   { who: 'princess', from: 'princessHome', to: 'cafe' },
   { who: 'boy', from: 'shop', to: 'boyHome' },
-  { who: 'green_man', from: 'greenHome', to: 'farm', mud: true },
+  { who: 'green_man', from: 'greenHome', to: 'farm', needs: ['wheels'] },
   { who: 'princess', from: 'cafe', to: 'princessHome' },
-  { who: 'cave_girl', from: 'caveHome', to: 'bakery', mud: true },
-  { who: 'green_man', from: 'farm', to: 'greenHome', mud: true },
-  { who: 'cave_girl', from: 'bakery', to: 'caveHome', mud: true },
+  { who: 'cave_girl', from: 'caveHome', to: 'bakery', needs: ['wheels'] },
+  { who: 'green_man', from: 'farm', to: 'greenHome', needs: ['wheels'] },
+  { who: 'cave_girl', from: 'bakery', to: 'caveHome', needs: ['wheels'] },
+  { cargo: 'fridge', from: 'shop', to: 'princessHome', needs: ['trailer'] },
+  { who: 'boy', from: 'boyHome', to: 'library' },
+  { cargo: 'crate', from: 'farm', to: 'cafe', needs: ['wheels', 'trailer'] },
+  { who: 'boy', from: 'library', to: 'boyHome' },
+  { cargo: 'sofa', from: 'shop', to: 'greenHome', needs: ['trailer'] },
+  { who: 'cave_girl', from: 'caveHome', to: 'library' },
+  { cargo: 'barrel', from: 'bakery', to: 'caveHome', needs: ['wheels', 'trailer'] },
+  { who: 'cave_girl', from: 'library', to: 'caveHome' },
 ];
 
-export const WHEELS_PRICE = 3;
 const STOP_RADIUS = 24; // hvor tæt bilen skal holde på ringens midte
 
 export default class TownScene extends Phaser.Scene {
@@ -53,7 +76,7 @@ export default class TownScene extends Phaser.Scene {
       this.car.bump();
     });
     this.mudCollider = this.physics.add.collider(this.car, town.mudWalls, () => this.hitMud());
-    if (this.save.wheels) this.installWheels(false);
+    for (const u of UPGRADE_ORDER) if (this.save[u]) this.installUpgrade(u, false);
 
     const cam = this.cameras.main;
     cam.setBounds(0, 0, worldW, worldH);
@@ -70,29 +93,31 @@ export default class TownScene extends Phaser.Scene {
     this.goalHeart = this.add.image(0, 0, 'heart', 4).setDepth(6000).setVisible(false);
     this.tweens.add({ targets: this.goalHeart, y: '-=3', duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
 
-    // Et hjul, der drejer over garagen, så man kan se, hvad der sælges der.
+    // Det, garagen sælger nu, svæver og drejer over garagen.
     const g = this.places.garage;
-    this.garageWheel = this.add.image(g.door.x, g.top - 8, 'wheel_icon').setScale(0.6).setDepth(6000);
-    this.tweens.add({ targets: this.garageWheel, angle: 360, duration: 2000, repeat: -1 });
-    this.garageWheel.setVisible(!this.save.wheels);
+    this.garageIcon = this.add.image(g.door.x, g.top - 8, 'wheel_icon').setScale(0.6).setDepth(6000);
+    this.tweens.add({ targets: this.garageIcon, y: '-=3', duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    this.updateGarageIcon();
 
     this.taskIndex = this.save.taskIndex % TASKS.length;
 
     // Personerne står ved deres dør, eller dér hvor den sidste tur endte.
     this.people = {};
     const where = { ...HOMES };
-    for (let i = 0; i < this.taskIndex; i++) where[TASKS[i].who] = TASKS[i].to;
+    for (let i = 0; i < this.taskIndex; i++) if (TASKS[i].who) where[TASKS[i].who] = TASKS[i].to;
     for (const who of PEOPLE) {
       const sprite = this.add.sprite(0, 0, `char_${who}`, 0).setOrigin(0.5, 1);
       const shadow = this.add.image(0, 0, 'shadow').setAlpha(0.6);
       this.people[who] = { sprite, shadow };
       this.placePerson(who, where[who]);
     }
+    // Den store ting, der venter ved døren på en fragt-opgave.
+    this.cargoItem = this.add.image(0, 0, 'cargo_fridge').setOrigin(0.5, 1).setVisible(false);
 
-    // Mellemrum eller Enter: tag opgaven, eller køb hjulene i garagen.
+    // Mellemrum eller Enter: tag opgaven, eller køb i garagen.
     const press = () => {
       if (this.phase === 'offer') this.acceptTask();
-      else if (this.atGarage) this.buyWheels();
+      else if (this.atGarage) this.buyUpgrade();
     };
     this.input.keyboard.on('keydown-SPACE', press);
     this.input.keyboard.on('keydown-ENTER', press);
@@ -108,7 +133,7 @@ export default class TownScene extends Phaser.Scene {
     if (this.sound.locked) this.sound.once('unlocked', () => this.music.play());
     else this.music.play();
 
-    this.scene.launch('Hud', { hearts: this.save.hearts, price: WHEELS_PRICE });
+    this.scene.launch('Hud', { hearts: this.save.hearts });
 
     this.phase = 'idle';
     this.atGarage = false;
@@ -116,7 +141,7 @@ export default class TownScene extends Phaser.Scene {
     this.time.delayedCall(600, () => this.offerTask());
   }
 
-  // --- Personer ---
+  // --- Personer og ting ---
 
   placePerson(who, placeName) {
     const { sprite, shadow } = this.people[who];
@@ -125,26 +150,55 @@ export default class TownScene extends Phaser.Scene {
     const dx = (PEOPLE.indexOf(who) - 1.5) * 4;
     sprite.anims.stop();
     sprite.setTexture(`char_${who}`, 0).setPosition(door.x + dx, door.y + 2)
-      .setVisible(true).setAlpha(1).setScale(1).setDepth(door.y + 2);
+      .setVisible(true).setAlpha(1).setScale(1).setAngle(0).setDepth(door.y + 2);
     shadow.setPosition(door.x + dx, door.y + 1).setVisible(true).setDepth(door.y + 1);
+  }
+
+  showCargoAt(name, placeName) {
+    const c = CARGO[name];
+    const door = this.places[placeName].door;
+    this.cargoItem.setTexture(c.key, c.frame).setPosition(door.x + 14, door.y + 3)
+      .setVisible(true).setAlpha(1).setScale(1).setAngle(0).setDepth(door.y + 3);
+  }
+
+  // --- Garagen ---
+
+  // Den første opgradering, hun ikke har endnu (eller null).
+  nextUpgrade() {
+    return UPGRADE_ORDER.find((u) => !this.save[u]) || null;
+  }
+
+  missingNeeds(task) {
+    return (task.needs || []).filter((u) => !this.save[u]);
+  }
+
+  updateGarageIcon() {
+    const next = this.nextUpgrade();
+    this.garageIcon.setVisible(!!next);
+    if (next) this.garageIcon.setTexture(UPGRADES[next].icon);
   }
 
   // --- Opgavens faser: offer -> pickup -> deliver -> done (eller garage først) ---
 
   offerTask() {
-    let task = TASKS[this.taskIndex];
-    // Har hun ikke hjul og heller ikke råd til dem, springes mudder-opgaverne over.
-    if (task.mud && !this.car.hasWheels && this.save.hearts < WHEELS_PRICE) {
-      let guard = TASKS.length;
-      while (TASKS[this.taskIndex].mud && guard--) this.taskIndex = (this.taskIndex + 1) % TASKS.length;
-      task = TASKS[this.taskIndex];
+    // Mangler hun en opgradering, hun ikke har råd til, springes opgaven over.
+    let guard = TASKS.length;
+    while (guard--) {
+      const missing = this.missingNeeds(TASKS[this.taskIndex]);
+      if (!missing.length) break;
+      if (missing[0] === this.nextUpgrade() && this.save.hearts >= UPGRADES[missing[0]].price) break;
+      this.taskIndex = (this.taskIndex + 1) % TASKS.length;
     }
+    const task = TASKS[this.taskIndex];
     this.task = task;
-    if (task.mud && !this.car.hasWheels) {
-      // Først til garagen efter terrænhjul.
+    if (task.cargo) this.showCargoAt(task.cargo, task.from);
+    const missing = this.missingNeeds(task);
+    if (missing.length) {
+      // Først til garagen efter det, opgaven kræver.
       this.phase = 'garage';
       this.showStopRing('garage');
-      this.events.emit('task-garage', task);
+      sfx.offer();
+      this.events.emit('task-garage', { upgrade: missing[0], icon: UPGRADES[missing[0]].icon });
       return;
     }
     this.phase = 'offer';
@@ -170,10 +224,38 @@ export default class TownScene extends Phaser.Scene {
     this.ring.setPosition(p.x, p.y).setVisible(true);
   }
 
+  afterPickup() {
+    this.car.frozen = false;
+    this.phase = 'deliver';
+    this.events.emit('task-picked-up', this.task);
+    this.showStopRing(this.task.to);
+    const goal = this.places[this.task.to];
+    this.goalHeart.setPosition(goal.door.x, goal.top - 6).setVisible(true);
+  }
+
   pickUp() {
     this.phase = 'busy';
     this.car.frozen = true;
     this.ring.setVisible(false);
+    if (this.task.cargo) {
+      // Tingen hopper op på traileren.
+      const spot = this.car.trailerSpot();
+      this.tweens.add({
+        targets: this.cargoItem,
+        x: spot.x,
+        y: spot.y + 4,
+        duration: 500,
+        ease: 'Quad.InOut',
+        onComplete: () => {
+          this.cargoItem.setVisible(false);
+          this.car.setCargo(CARGO[this.task.cargo]);
+          sfx.pickup();
+          this.afterPickup();
+        },
+      });
+      this.tweens.add({ targets: this.cargoItem, scaleY: 1.2, duration: 250, yoyo: true });
+      return;
+    }
     const { who } = this.task;
     const { sprite, shadow } = this.people[who];
     shadow.setVisible(false);
@@ -194,12 +276,7 @@ export default class TownScene extends Phaser.Scene {
             sprite.setVisible(false);
             this.car.showPassenger(who);
             sfx.pickup();
-            this.car.frozen = false;
-            this.phase = 'deliver';
-            this.events.emit('task-picked-up', this.task);
-            this.showStopRing(this.task.to);
-            const goal = this.places[this.task.to];
-            this.goalHeart.setPosition(goal.door.x, goal.top - 6).setVisible(true);
+            this.afterPickup();
           },
         });
       },
@@ -210,10 +287,30 @@ export default class TownScene extends Phaser.Scene {
     this.phase = 'busy';
     this.car.frozen = true;
     this.ring.setVisible(false);
-    this.car.showPassenger(null);
-    const { who, to } = this.task;
-    const { sprite } = this.people[who];
+    const { who, to, cargo } = this.task;
     const door = this.places[to].door;
+    if (cargo) {
+      // Tingen hopper ned fra traileren og ind ad døren.
+      const spot = this.car.trailerSpot();
+      this.car.setCargo(null);
+      const c = CARGO[cargo];
+      this.cargoItem.setTexture(c.key, c.frame).setPosition(spot.x, spot.y + 4).setVisible(true)
+        .setAlpha(1).setScale(1).setDepth(6000);
+      this.tweens.add({
+        targets: this.cargoItem,
+        x: door.x,
+        y: door.y,
+        duration: 600,
+        ease: 'Quad.InOut',
+        onComplete: () => {
+          this.tweens.add({ targets: this.cargoItem, alpha: 0, scale: 0.5, duration: 300, onComplete: () => this.cargoItem.setVisible(false) });
+          this.giveHeart();
+        },
+      });
+      return;
+    }
+    this.car.showPassenger(null);
+    const { sprite } = this.people[who];
     sprite.setPosition(this.car.x, this.car.y + 4).setVisible(true).setScale(1).setAlpha(1).setDepth(this.car.y + 10);
     sprite.anims.play(`walk-${who}-up`, true);
     this.tweens.add({
@@ -223,9 +320,16 @@ export default class TownScene extends Phaser.Scene {
       duration: 600,
       onComplete: () => {
         this.placePerson(who, to);
+        this.cheer(who);
         this.giveHeart();
       },
     });
+  }
+
+  // Personen hopper glad, når hun er kommet frem.
+  cheer(who) {
+    const { sprite } = this.people[who];
+    this.tweens.add({ targets: sprite, y: sprite.y - 5, duration: 140, yoyo: true, repeat: 2, ease: 'Quad.Out' });
   }
 
   giveHeart() {
@@ -253,36 +357,41 @@ export default class TownScene extends Phaser.Scene {
     });
   }
 
-  // --- Garagen og terrænhjulene ---
+  // --- Garagen og opgraderingerne ---
 
   checkGarage() {
     const p = this.stopPoint('garage');
     const near = Phaser.Math.Distance.Between(this.car.x, this.car.y, p.x, p.y) < STOP_RADIUS;
-    const open = near && this.car.isStopped && !this.car.hasWheels;
+    const next = this.nextUpgrade();
+    const open = near && this.car.isStopped && !!next && this.phase !== 'busy';
     if (open && !this.atGarage) {
       this.atGarage = true;
-      this.events.emit('garage-open', { hearts: this.save.hearts, price: WHEELS_PRICE });
+      const u = UPGRADES[next];
+      this.events.emit('garage-open', { hearts: this.save.hearts, price: u.price, icon: u.icon });
     } else if (!open && this.atGarage && !near) {
       this.atGarage = false;
       this.events.emit('garage-close');
     }
   }
 
-  buyWheels() {
-    if (this.save.hearts < WHEELS_PRICE) {
+  buyUpgrade() {
+    const next = this.nextUpgrade();
+    if (!next) return;
+    const { price } = UPGRADES[next];
+    if (this.save.hearts < price) {
       this.events.emit('garage-too-poor');
       sfx.no();
       this.cameras.main.shake(120, 0.004);
       return;
     }
-    this.save.hearts -= WHEELS_PRICE;
+    this.save.hearts -= price;
     sfx.buy();
-    this.save.wheels = true;
+    this.save[next] = true;
     saveGame(this.save);
     this.atGarage = false;
-    this.installWheels(true);
-    this.garageWheel.setVisible(false);
-    this.events.emit('wheels-bought', this.save.hearts);
+    this.installUpgrade(next, true);
+    this.updateGarageIcon();
+    this.events.emit('upgrade-bought', this.save.hearts);
     if (this.phase === 'garage') {
       this.ring.setVisible(false);
       this.phase = 'idle';
@@ -290,9 +399,12 @@ export default class TownScene extends Phaser.Scene {
     }
   }
 
-  installWheels(withShow) {
-    this.car.setWheels(true);
-    this.mudCollider.active = false;
+  installUpgrade(name, withShow) {
+    if (name === 'wheels') {
+      this.car.setWheels(true);
+      this.mudCollider.active = false;
+    }
+    if (name === 'trailer') this.car.setTrailer(true);
     if (!withShow) return;
     this.cameras.main.flash(250, 255, 255, 255);
     const s = this.car.scaleX;
@@ -322,6 +434,12 @@ export default class TownScene extends Phaser.Scene {
   honk() {
     sfx.horn();
     this.car.honk();
+    // Folk tæt på bilen hopper og vinker.
+    for (const who of PEOPLE) {
+      const { sprite } = this.people[who];
+      if (!sprite.visible || this.tweens.isTweening(sprite)) continue;
+      if (Phaser.Math.Distance.Between(sprite.x, sprite.y, this.car.x, this.car.y) < 70) this.cheer(who);
+    }
   }
 
   // --- Løkken ---
