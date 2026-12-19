@@ -1,5 +1,6 @@
 // Bilen hun styrer. Almindelig bilstyring: op = gas, ned = bremse/bak, venstre/højre drejer.
-// Bilen drejer frit, men tegningen viser den nærmeste af 8 retninger (frame 0 = op, med uret).
+// Rattet drejer gradvist og retter selv op, når tasten slippes, ligesom forhjulene på en rigtig bil.
+// Tegningen drejer frit med bilen (se makeSmoothCar i BootScene), så den aldrig peger skævt.
 
 const ACCEL = 150;        // px/s² når hun giver gas
 const BRAKE = 280;        // px/s² når hun bremser
@@ -8,21 +9,25 @@ const MAX_ROAD = 115;     // topfart på vejen
 const MAX_GRASS = 55;     // topfart på græs
 const MAX_REVERSE = 40;
 const TURN = 2.8;         // radianer/s ved fuld fart
-const SNAP = 7;           // radianer/s: så hurtigt retter bilen sig ind efter rattet slippes
-const STEP = Math.PI / 4; // tegningen har 8 retninger
+const WHEEL_IN = 6;       // pr. sekund: så hurtigt rattet drejes helt ud (1/6 s)
+const WHEEL_OUT = 10;     // pr. sekund: så hurtigt rattet retter op, når tasten slippes
+const HD = 8;             // car_hd er tegnet 8 gange større end originalen
 
 export default class Car extends Phaser.Physics.Arcade.Sprite {
   constructor(scene, x, y, angle = 0) {
-    super(scene, x, y, 'car', 0);
+    super(scene, x, y, 'car_hd');
     scene.add.existing(this);
     scene.physics.add.existing(this);
-    this.setScale(2);
-    // Rund krop, så den opfører sig ens i alle retninger.
-    this.body.setCircle(5, 3, 3);
+    this.setScale(2 / HD);
+    // Rund krop, så den opfører sig ens i alle retninger (radius 10 px i verden).
+    this.body.setCircle(5 * HD, 3 * HD, 3 * HD);
+    // Skygge: samme form, mørk og halvgennemsigtig, lidt forskudt mod højre-ned.
+    this.shadow = scene.add.image(x, y, 'car_hd').setScale(2 / HD).setTint(0x000000).setAlpha(0.35);
     this.setCollideWorldBounds(true);
 
     this.heading = angle;   // radianer, 0 = mod højre
     this.speed = 0;
+    this.wheel = 0;         // rattets udslag, -1 (venstre) til 1 (højre)
     this.frozen = false;
     this.cursors = scene.input.keyboard.createCursorKeys();
 
@@ -56,18 +61,17 @@ export default class Car extends Phaser.Physics.Arcade.Sprite {
       let steer = 0;
       if (left.isDown) steer -= 1;
       if (right.isDown) steer += 1;
-      // Rattet virker kun, når bilen ruller, og drejer modsat når den bakker.
-      const grip = Phaser.Math.Clamp(Math.abs(this.speed) / 35, 0, 1);
-      this.heading += steer * TURN * grip * Math.sign(this.speed || 1) * dt;
-      // Når rattet slippes, retter bilen sig ind efter den nærmeste af de 8 tegnede retninger.
-      // Ellers kører den fx 20 grader skævt, mens tegningen peger lige ud, og det ligner drift.
-      if (steer === 0) {
-        const target = Math.round(this.heading / STEP) * STEP;
-        const diff = target - this.heading;
-        const maxStep = SNAP * dt;
-        this.heading = Math.abs(diff) <= maxStep ? target : this.heading + Math.sign(diff) * maxStep;
-      }
+      // Rattet går gradvist ud mod tasten og retter hurtigt op, når den slippes.
+      // Bilen kører så ligeud i den retning, den peger i lige nu.
+      const rate = steer === 0 ? WHEEL_OUT : WHEEL_IN;
+      const d = steer - this.wheel;
+      this.wheel += Math.sign(d) * Math.min(Math.abs(d), rate * dt);
+    } else {
+      this.wheel = 0;
     }
+    // Rattet virker kun, når bilen ruller, og drejer modsat når den bakker.
+    const grip = Phaser.Math.Clamp(Math.abs(this.speed) / 35, 0, 1);
+    this.heading += this.wheel * TURN * grip * Math.sign(this.speed || 1) * dt;
 
     this.setVelocity(Math.cos(this.heading) * this.speed, Math.sin(this.heading) * this.speed);
     this.updateFrame();
@@ -78,9 +82,9 @@ export default class Car extends Phaser.Physics.Arcade.Sprite {
   }
 
   updateFrame() {
-    const deg = Phaser.Math.RadToDeg(this.heading) + 90;
-    const idx = ((Math.round(deg / 45) % 8) + 8) % 8;
-    this.setFrame(idx);
+    // Tegningen peger opad, så den drejes en kvart omgang ekstra.
+    this.setRotation(this.heading + Math.PI / 2);
+    this.shadow.setPosition(this.x + 2, this.y + 2).setRotation(this.rotation).setDepth(this.depth - 1);
   }
 
   // Kaldt når bilen rammer et hus eller et træ: blødt stop, ingen skade.

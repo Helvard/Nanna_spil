@@ -8,7 +8,7 @@ const TASKS = [
   { from: 'shop', to: 'home' },
 ];
 
-const STOP_RADIUS = 20; // hvor tæt bilen skal holde på ringens midte
+const STOP_RADIUS = 24; // hvor tæt bilen skal holde på ringens midte
 
 export default class TownScene extends Phaser.Scene {
   constructor() {
