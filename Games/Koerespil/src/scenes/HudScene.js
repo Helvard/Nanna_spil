@@ -1,7 +1,7 @@
 // Det, der ligger fast på skærmen: hjerter øverst til venstre og opgaveskærmen øverst til højre.
 // Ingen tekst: opgaven vises som "vennen -> pil -> stedet".
 
-import { HOUSES } from '../systems/town.js';
+import { PLACES } from '../systems/town.js';
 
 const PANEL_W = 150;
 const PANEL_H = 58;
@@ -13,6 +13,7 @@ export default class HudScene extends Phaser.Scene {
 
   init(data) {
     this.hearts = data.hearts || 0;
+    this.price = data.price || 3;
   }
 
   create() {
@@ -35,11 +36,31 @@ export default class HudScene extends Phaser.Scene {
     bg.fillRoundedRect(-PANEL_W / 2, -PANEL_H / 2, PANEL_W, PANEL_H, 10);
     bg.lineStyle(3, 0xffffff, 1);
     bg.strokeRoundedRect(-PANEL_W / 2, -PANEL_H / 2, PANEL_W, PANEL_H, 10);
-    this.face = this.add.image(-48, 4, 'ninja', 0).setScale(2.5);
+    this.face = this.add.image(-48, 2, 'face_boy').setScale(1.1);
     this.panelArrow = this.add.image(-6, 2, 'arrow').setScale(1.5);
     this.place = this.add.image(46, 4, 'houses', 'shop_blue').setScale(0.75);
     this.check = this.add.image(46, -16, 'heart', 4).setVisible(false);
     this.panel.add([bg, this.face, this.panelArrow, this.place, this.check]);
+
+    // Garage-skærmen: hjulet og prisen i hjerter (grå hjerter = dem, hun mangler).
+    // Nederst på skærmen, så garagen og bilen kan ses ovenover.
+    const shopY = this.scale.height - 84;
+    this.shop = this.add.container(w / 2, shopY);
+    const sbg = this.add.graphics();
+    sbg.fillStyle(0x283048, 0.92);
+    sbg.fillRoundedRect(-80, -40, 160, 80, 10);
+    sbg.lineStyle(3, 0xffffff, 1);
+    sbg.strokeRoundedRect(-80, -40, 160, 80, 10);
+    this.shopWheel = this.add.image(0, -12, 'wheel_icon').setScale(1.5);
+    this.tweens.add({ targets: this.shopWheel, angle: 360, duration: 2000, repeat: -1 });
+    this.priceHearts = [];
+    for (let i = 0; i < this.price; i++) {
+      this.priceHearts.push(this.add.image((i - (this.price - 1) / 2) * 26, 24, 'heart', 4).setScale(1.4));
+    }
+    this.shop.add([sbg, this.shopWheel, ...this.priceHearts]);
+    this.shop.setVisible(false);
+    this.shopKey = this.add.image(w / 2, shopY + 40 + 14, 'key_space').setVisible(false);
+    this.tweens.add({ targets: this.shopKey, scale: 1.15, duration: 400, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     this.panel.setVisible(false);
 
     // Mellemrumstast under skærmen, når en ny opgave venter.
@@ -51,14 +72,70 @@ export default class HudScene extends Phaser.Scene {
     town.events.on('task-accepted', this.onAccepted, this);
     town.events.on('task-picked-up', this.onPickedUp, this);
     town.events.on('task-done', this.onDone, this);
+    town.events.on('task-garage', this.onGarageTask, this);
+    town.events.on('garage-open', this.onGarageOpen, this);
+    town.events.on('garage-close', this.onGarageClose, this);
+    town.events.on('garage-too-poor', this.onTooPoor, this);
+    town.events.on('wheels-bought', this.onWheelsBought, this);
   }
 
-  onOffer(task) {
-    this.place.setTexture('houses', HOUSES[task.to].key);
-    this.face.setAlpha(1);
+  setHearts(hearts) {
+    this.hearts = hearts;
+    this.heartText.setText(String(hearts));
+  }
+
+  showPanel() {
     this.check.setVisible(false);
     this.panel.setVisible(true).setScale(0);
     this.tweens.add({ targets: this.panel, scale: 1, duration: 350, ease: 'Back.Out' });
+  }
+
+  // Næste opgave kræver terrænhjul: skærmen viser hjul -> garage.
+  onGarageTask() {
+    this.face.setTexture('wheel_icon').setScale(1.4).setAlpha(1);
+    this.place.setTexture('houses', PLACES.garage.key).setScale(0.6);
+    this.showPanel();
+    this.keyHint.setVisible(false);
+  }
+
+  onGarageOpen({ hearts, price }) {
+    this.priceHearts.forEach((h, i) => (i < hearts ? h.clearTint().setAlpha(1) : h.setTint(0x555555).setAlpha(0.6)));
+    this.shop.setVisible(true).setScale(0);
+    this.tweens.add({ targets: this.shop, scale: 1, duration: 300, ease: 'Back.Out' });
+    this.shopKey.setVisible(hearts >= price);
+  }
+
+  onGarageClose() {
+    this.shopKey.setVisible(false);
+    this.tweens.add({ targets: this.shop, scale: 0, duration: 200, ease: 'Back.In', onComplete: () => this.shop.setVisible(false) });
+  }
+
+  onTooPoor() {
+    this.tweens.add({ targets: this.shop, x: '+=6', duration: 50, yoyo: true, repeat: 3 });
+  }
+
+  onWheelsBought(hearts) {
+    // Hjerterne i prisen flyver op til tælleren, og tælleren går ned.
+    this.priceHearts.forEach((h, i) => {
+      const m = h.getWorldTransformMatrix();
+      const fly = this.add.image(m.tx, m.ty, 'heart', 4).setScale(1.4);
+      h.setAlpha(0);
+      this.tweens.add({ targets: fly, x: 22, y: 22, scale: 1, duration: 450, delay: i * 120, ease: 'Quad.In', onComplete: () => fly.destroy() });
+    });
+    this.time.delayedCall(450 + this.priceHearts.length * 120, () => this.setHearts(hearts));
+    this.shopKey.setVisible(false);
+    this.tweens.add({ targets: this.shopWheel, scale: 2.4, duration: 250, yoyo: true });
+    this.time.delayedCall(1300, () => this.onGarageClose());
+    this.tweens.add({ targets: this.panel, scale: 0, duration: 250, ease: 'Back.In', onComplete: () => this.panel.setVisible(false) });
+  }
+
+  onOffer(task) {
+    const key = PLACES[task.to].key;
+    this.place.setTexture('houses', key);
+    // Høje bygninger (gården) skaleres ned, så de passer i skærmen.
+    this.place.setScale(Math.min(0.75, 44 / this.place.height));
+    this.face.setTexture(`face_${task.who}`).setScale(1.1).setAlpha(1);
+    this.showPanel();
     this.keyHint.setVisible(true);
     this.panelArrow.setTint(0xffffff);
   }
@@ -75,8 +152,7 @@ export default class HudScene extends Phaser.Scene {
   }
 
   onDone(hearts) {
-    this.hearts = hearts;
-    this.heartText.setText(String(hearts));
+    this.setHearts(hearts);
     this.tweens.add({ targets: [this.heartIcon], scale: 3, duration: 160, yoyo: true, ease: 'Quad.Out' });
     this.check.setVisible(true);
     this.time.delayedCall(1400, () => {

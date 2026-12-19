@@ -7,29 +7,31 @@ Spillet har ingen tekst; alt foregår med billeder.
 
 Designdokument: https://claude.ai/artifact/SmSz2Yij9ZH97A1pDM9sMU
 
-## Status: MVP
+## Status
 
-- Én by med ringvej og et kryds, huse og træer
-- Almindelig bilstyring: op = gas, ned = bremse/bak, venstre/højre drejer
+- En by med ringvej og kryds, huse og træer, og til højre et mudderområde med en bondegård og et bageri
+- Almindelig bilstyring: op = gas, ned = bremse/bak, venstre/højre drejer (rattet retter selv op)
 - Bilen kører langsommere på græs; huse og træer stopper den blødt
-- Én opgave, der går frem og tilbage: vennen skal fra sit hus til butikken og hjem igen
+- 4 faste personer, hver med sit eget hus, og 8 opgaver, der kommer i fast rækkefølge og starter forfra
 - Mellemrum (eller Enter) tager opgaven
-- Hjerter gemmes i browseren (`localStorage`, nøgle `koerespil-v1`)
+- Mudderet spærrer, indtil bilen har terrænhjul. Hjulene købes i garagen for 3 hjerter: kør hen og hold
+  stille i ringen, og tryk mellemrum. Bilen får synlige store hjul
+- Hjerter, opgave og hjul gemmes i browseren (`localStorage`, nøgle `koerespil-v1`)
 
-Ikke med endnu: opgraderinger, garage, låste områder, flere personer og opgaver, lyd.
+Ikke med endnu: trailer, lyd, navne på personerne.
 
 ## Filer
 
 | Fil | Indhold |
 | --- | --- |
-| `src/scenes/TownScene.js` | Byen, bilen og opgavens faser (offer, pickup, deliver) |
-| `src/scenes/HudScene.js` | Hjerte-tæller og opgaveskærm, uden zoom |
-| `src/objects/Car.js` | Bilstyring og valg af den nærmeste af 8 retninger |
-| `src/systems/town.js` | Vejnet, huse, træer og autotiling af jordvejen |
+| `src/scenes/TownScene.js` | Byen, bilen, personerne, opgaverne og garagen |
+| `src/scenes/HudScene.js` | Hjerte-tæller, opgaveskærm og garageskærm, uden zoom |
+| `src/objects/Car.js` | Bilstyring, passager-boble og terrænhjul |
+| `src/systems/town.js` | Vejnet, mudder, steder, træer og autotiling af jordvejen |
 
 ## Grafik
 
 | Del | Kilde | Licens |
 | --- | --- | --- |
-| Fliser, huse, træer, figur, hjerte | [Ninja Adventure](https://pixel-boy.itch.io/ninja-adventure-asset-pack) af Pixel-boy | CC0 |
+| Fliser, huse, træer, figurer, ansigter, hjerte | [Ninja Adventure](https://pixel-boy.itch.io/ninja-adventure-asset-pack) af Pixel-boy | CC0 |
 | Bilen | Mini Pixel Pack 2 af GrafxKid | CC0 |

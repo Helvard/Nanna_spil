@@ -1,37 +1,57 @@
-// Byens kort: veje, huse og træer. Alt i fliser á 16 px, så det er let at flytte rundt på.
+// Byens kort: veje, mudder, huse og træer. Alt i fliser á 16 px, så det er let at flytte rundt på.
+//
+// Byen ligger til venstre. Til højre for den ligger en bred mudderpøl (kolonne 47-49),
+// som bilen kun kan komme igennem med terrænhjul. Bag mudderet ligger bondegården og bageren.
 
 export const TILE = 16;
-export const MAP_W = 48;
+export const MAP_W = 66;
 export const MAP_H = 30;
+
+export const MUD_X0 = 47; // første mudder-kolonne
+export const MUD_X1 = 49; // sidste mudder-kolonne
 
 // Vejstykker som rektangler af fliser: [x, y, bredde, højde].
 const ROADS = [
   [3, 4, 42, 2],   // ringvej, top
-  [3, 24, 42, 2],  // ringvej, bund
+  [3, 24, 60, 2],  // ringvej, bund (fortsætter gennem mudderet ud til bageren)
   [3, 4, 2, 22],   // ringvej, venstre
   [43, 4, 2, 22],  // ringvej, højre
-  [3, 14, 42, 2],  // tværvej, vandret
+  [3, 14, 60, 2],  // tværvej, vandret (fortsætter gennem mudderet ud til gården)
   [23, 4, 2, 22],  // tværvej, lodret
+  [61, 14, 2, 12], // markvej bag mudderet
 ];
 
-// Huse: tekstur + flise-position for husets nederste venstre hjørne (døren vender nedad mod vejen).
-export const HOUSES = {
-  home: { key: 'house_orange', tx: 8, ty: 14, w: 4 },
-  shop: { key: 'shop_blue', tx: 33, ty: 24, w: 3 },
-  red: { key: 'house_red', tx: 28, ty: 14, w: 4 },
-  orange2: { key: 'house_orange2', tx: 36, ty: 14, w: 4 },
-  green: { key: 'shop_green', tx: 12, ty: 24, w: 4 },
-  orange3: { key: 'house_orange', tx: 30, ty: 4, w: 4 },
-  red2: { key: 'house_red', tx: 9, ty: 4, w: 4 },
+// Steder: tekstur + flise-position for husets nederste venstre hjørne (døren vender nedad mod vejen).
+// `w` er bredden i fliser, `door` (valgfri) er dørens afstand fra venstre kant i px.
+export const PLACES = {
+  boyHome: { key: 'house_orange', tx: 8, ty: 14 },
+  princessHome: { key: 'house_red', tx: 28, ty: 14 },
+  greenHome: { key: 'house_orange2', tx: 36, ty: 14 },
+  caveHome: { key: 'house_red', tx: 9, ty: 4 },
+  shop: { key: 'shop_blue', tx: 33, ty: 24 },
+  cafe: { key: 'shop_green', tx: 12, ty: 24 },
+  library: { key: 'house_orange', tx: 30, ty: 4 },
+  garage: { key: 'garage', tx: 17, ty: 24 },
+  farm: { key: 'farm', tx: 53, ty: 14 },
+  bakery: { key: 'bakery', tx: 54, ty: 24 },
 };
 
 // Træer (flise-position for træets fod).
 const TREES = [
-  [1, 2], [7, 2], [14, 3], [19, 2], [26, 3], [37, 2], [41, 3], [46, 2],
-  [1, 9], [1, 15], [1, 21], [1, 28], [46, 9], [46, 16], [46, 22], [46, 28],
+  [1, 2], [7, 2], [14, 3], [19, 2], [26, 3], [37, 2], [41, 3], [44, 2],
+  [1, 9], [1, 15], [1, 21], [1, 28], [45, 9], [45, 20], [45, 28],
   [7, 28], [13, 28], [20, 29], [27, 28], [34, 29], [40, 28],
   [6, 9], [15, 8], [19, 11], [27, 8], [34, 9], [40, 8], [41, 12],
-  [6, 19], [7, 23], [18, 18], [20, 22], [27, 20], [30, 18], [39, 19], [41, 22],
+  [6, 19], [7, 23], [27, 20], [30, 18], [39, 19], [41, 22],
+  // Bag mudderet
+  [52, 3], [57, 2], [63, 4], [51, 9], [58, 9], [64, 10], [52, 20], [58, 19], [64, 21], [52, 28], [59, 29], [64, 28],
+];
+
+// Lidt pynt ved gården.
+const PROPS = [
+  { key: 'barrel', x: 57 * TILE + 6, y: 14 * TILE - 2 },
+  { key: 'barrel', x: 57 * TILE + 20, y: 14 * TILE - 2 },
+  { key: 'crate', x: 52 * TILE + 4, y: 14 * TILE - 2 },
 ];
 
 // Flise-indeks i tileset_floor (22 kolonner): jordvej på græs, til autotiling.
@@ -45,6 +65,11 @@ const T = {
   // Indvendige hjørner, navngivet efter hvor græsset sidder.
   inBR: F(16, 8), inBL: F(17, 8), inTR: F(16, 9), inTL: F(17, 9),
 };
+const MUD_TINT = 0x6e5a48;
+
+export function isMudColumn(tx) {
+  return tx >= MUD_X0 && tx <= MUD_X1;
+}
 
 export function buildRoadGrid() {
   const grid = Array.from({ length: MAP_H }, () => new Array(MAP_W).fill(false));
@@ -54,9 +79,9 @@ export function buildRoadGrid() {
   return grid;
 }
 
-// Vælger den rigtige vejflise ud fra naboerne, så kanterne og krydsene ser pæne ud.
-function roadTile(grid, x, y) {
-  const R = (i, j) => i < 0 || j < 0 || i >= MAP_W || j >= MAP_H || grid[j][i];
+// Vælger den rigtige jordflise ud fra naboerne, så kanterne og krydsene ser pæne ud.
+function dirtTile(isDirt, x, y) {
+  const R = (i, j) => i < 0 || j < 0 || i >= MAP_W || j >= MAP_H || isDirt(i, j);
   const n = R(x, y - 1), s = R(x, y + 1), w = R(x - 1, y), e = R(x + 1, y);
   if (!n && !w) return T.tl;
   if (!n && !e) return T.tr;
@@ -75,6 +100,7 @@ function roadTile(grid, x, y) {
 
 export function buildTown(scene) {
   const grid = buildRoadGrid();
+  const isDirt = (x, y) => grid[y][x] || isMudColumn(x);
   const map = scene.make.tilemap({ tileWidth: TILE, tileHeight: TILE, width: MAP_W, height: MAP_H });
   const tiles = map.addTilesetImage('floor', 'floor', TILE, TILE, 0, 0);
   const layer = map.createBlankLayer('ground', tiles).setDepth(-10);
@@ -82,27 +108,35 @@ export function buildTown(scene) {
   for (let y = 0; y < MAP_H; y++) {
     for (let x = 0; x < MAP_W; x++) {
       let idx = T.grass;
-      if (grid[y][x]) idx = roadTile(grid, x, y);
+      if (isDirt(x, y)) idx = dirtTile(isDirt, x, y);
       else if (rnd.frac() < 0.08) idx = rnd.pick(T.grassDetails);
-      layer.putTileAt(idx, x, y);
+      const tile = layer.putTileAt(idx, x, y);
+      if (isMudColumn(x)) tile.tint = MUD_TINT;
     }
+  }
+  // Vandpytter i mudderet.
+  for (const [x, y] of [[48, 3], [47, 9], [49, 12], [48, 19], [47, 22], [49, 27]]) {
+    scene.add.ellipse(x * TILE + 8, y * TILE + 8, 18, 9, 0x3f3428, 0.8).setDepth(-5);
+    scene.add.ellipse(x * TILE + 6, y * TILE + 7, 6, 2, 0x8a7a66, 0.8).setDepth(-5);
   }
 
   const walls = scene.physics.add.staticGroup();
-  const addWall = (x, y, w, h) => {
+  const addWall = (x, y, w, h, group = walls) => {
     const z = scene.add.zone(x, y, w, h);
     scene.physics.add.existing(z, true);
-    walls.add(z);
+    group.add(z);
+    return z;
   };
 
-  const houses = {};
-  for (const [name, h] of Object.entries(HOUSES)) {
-    const left = h.tx * TILE;
-    const bottom = h.ty * TILE;
-    const img = scene.add.image(left, bottom, 'houses', h.key).setOrigin(0, 1).setDepth(bottom);
-    // Hele huset blokerer, undtagen den øverste del af taget, så bilen kan "gemme sig" bag det.
-    addWall(left + img.width / 2, bottom - 18, img.width - 4, 34);
-    houses[name] = { img, door: { x: left + img.width / 2, y: bottom }, top: bottom - img.height };
+  const places = {};
+  for (const [name, p] of Object.entries(PLACES)) {
+    const left = p.tx * TILE;
+    const bottom = p.ty * TILE;
+    const img = scene.add.image(left, bottom, 'houses', p.key).setOrigin(0, 1).setDepth(bottom);
+    // Den nederste del af huset blokerer; den øverste del af taget kan bilen "gemme sig" bag.
+    const blockH = Math.min(34, img.height - 10);
+    addWall(left + img.width / 2, bottom - blockH / 2 - 1, img.width - 4, blockH);
+    places[name] = { img, door: { x: left + img.width / 2, y: bottom }, top: bottom - img.height };
   }
 
   for (const [tx, ty] of TREES) {
@@ -112,5 +146,13 @@ export function buildTown(scene) {
     addWall(x, y - 5, 14, 8);
   }
 
-  return { grid, walls, houses };
+  for (const p of PROPS) {
+    scene.add.image(p.x, p.y, 'houses', p.key).setOrigin(0.5, 1).setDepth(p.y);
+  }
+
+  // Mudderet spærrer, indtil bilen har terrænhjul. Væggen står ved mudderets venstre kant.
+  const mudWalls = scene.physics.add.staticGroup();
+  addWall(MUD_X0 * TILE + 4, (MAP_H * TILE) / 2, 8, MAP_H * TILE, mudWalls);
+
+  return { grid, walls, mudWalls, places };
 }
