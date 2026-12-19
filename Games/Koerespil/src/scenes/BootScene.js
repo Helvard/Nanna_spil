@@ -27,6 +27,7 @@ export default class BootScene extends Phaser.Scene {
     }
     this.load.spritesheet('heart', A('heart.png'), { frameWidth: 16, frameHeight: 16 });
     this.load.image('shadow', A('Shadow.png'));
+    this.load.audio('music', A('music.ogg'));
   }
 
   create() {

@@ -2,6 +2,7 @@ import Car from '../objects/Car.js';
 import { PEOPLE } from './BootScene.js';
 import { buildTown, isMudColumn, TILE, MAP_W, MAP_H } from '../systems/town.js';
 import { loadSave, saveGame } from '../systems/save.js';
+import { initSfx, sfx } from '../systems/sfx.js';
 
 // Hvor hver person bor.
 const HOMES = {
@@ -45,7 +46,12 @@ export default class TownScene extends Phaser.Scene {
 
     // Bilen starter på tværvejen ude til venstre og kører mod højre.
     this.car = new Car(this, 5 * TILE, 15 * TILE, 0);
-    this.physics.add.collider(this.car, town.walls, () => this.car.bump());
+    this.lastBump = 0;
+    this.physics.add.collider(this.car, town.walls, () => {
+      if (Math.abs(this.car.speed) > 30 && this.time.now - this.lastBump > 300) sfx.bump();
+      this.lastBump = this.time.now;
+      this.car.bump();
+    });
     this.mudCollider = this.physics.add.collider(this.car, town.mudWalls, () => this.hitMud());
     if (this.save.wheels) this.installWheels(false);
 
@@ -90,6 +96,17 @@ export default class TownScene extends Phaser.Scene {
     };
     this.input.keyboard.on('keydown-SPACE', press);
     this.input.keyboard.on('keydown-ENTER', press);
+    // H dytter med hornet. M slår musikken til og fra.
+    this.input.keyboard.on('keydown-H', () => this.honk());
+    this.input.keyboard.on('keydown-M', () => {
+      if (!this.music) return;
+      if (this.music.isPlaying) this.music.pause(); else this.music.resume();
+    });
+
+    initSfx(this);
+    this.music = this.sound.add('music', { loop: true, volume: 0.25 });
+    if (this.sound.locked) this.sound.once('unlocked', () => this.music.play());
+    else this.music.play();
 
     this.scene.launch('Hud', { hearts: this.save.hearts, price: WHEELS_PRICE });
 
@@ -131,11 +148,13 @@ export default class TownScene extends Phaser.Scene {
       return;
     }
     this.phase = 'offer';
+    sfx.offer();
     this.events.emit('task-offer', task);
   }
 
   acceptTask() {
     this.phase = 'pickup';
+    sfx.accept();
     this.events.emit('task-accepted', this.task);
     this.showStopRing(this.task.from);
   }
@@ -174,6 +193,7 @@ export default class TownScene extends Phaser.Scene {
           onComplete: () => {
             sprite.setVisible(false);
             this.car.showPassenger(who);
+            sfx.pickup();
             this.car.frozen = false;
             this.phase = 'deliver';
             this.events.emit('task-picked-up', this.task);
@@ -220,6 +240,7 @@ export default class TownScene extends Phaser.Scene {
       onComplete: () => {
         this.goalHeart.setVisible(false).setScale(1);
         this.save.hearts += 1;
+        sfx.heart();
         this.taskIndex = (this.taskIndex + 1) % TASKS.length;
         this.save.taskIndex = this.taskIndex;
         saveGame(this.save);
@@ -250,10 +271,12 @@ export default class TownScene extends Phaser.Scene {
   buyWheels() {
     if (this.save.hearts < WHEELS_PRICE) {
       this.events.emit('garage-too-poor');
+      sfx.no();
       this.cameras.main.shake(120, 0.004);
       return;
     }
     this.save.hearts -= WHEELS_PRICE;
+    sfx.buy();
     this.save.wheels = true;
     saveGame(this.save);
     this.atGarage = false;
@@ -281,6 +304,7 @@ export default class TownScene extends Phaser.Scene {
     this.car.bump();
     if (this.time.now - this.lastMudHit < 400) return;
     this.lastMudHit = this.time.now;
+    sfx.splash();
     this.cameras.main.shake(100, 0.003);
     for (let i = 0; i < 6; i++) {
       const dot = this.add.circle(this.car.x + 8, this.car.y, 2, 0x5a4636).setDepth(6000);
@@ -293,6 +317,11 @@ export default class TownScene extends Phaser.Scene {
         onComplete: () => dot.destroy(),
       });
     }
+  }
+
+  honk() {
+    sfx.horn();
+    this.car.honk();
   }
 
   // --- Løkken ---
@@ -308,6 +337,7 @@ export default class TownScene extends Phaser.Scene {
     const dt = Math.min(delta, 50) / 1000;
     this.car.update(dt, this.groundAt(this.car.x, this.car.y));
     this.checkGarage();
+    sfx.engine(this.car.speed);
 
     let target = null;
     if (this.phase === 'garage') target = this.stopPoint('garage');

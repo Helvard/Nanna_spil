@@ -18,7 +18,7 @@
   // Serveren gemmer .js og billeder i et år. Derfor får alle spillets filer et versionsnummer
   // på adressen, så en ny version altid hentes. Hæv VERSION ved hver ændring.
   // Nye kodefiler skal også stå i MODULES.
-  window.KORESPIL_VERSION = '2026-12-19-1';
+  window.KORESPIL_VERSION = '2026-12-19-2';
   (function () {
     const MODULES = [
       'game.js',
@@ -28,6 +28,7 @@
       'src/objects/Car.js',
       'src/systems/town.js',
       'src/systems/save.js',
+      'src/systems/sfx.js',
     ];
     const v = '?v=' + window.KORESPIL_VERSION;
     const imports = {};

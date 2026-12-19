@@ -104,6 +104,24 @@ export default class Car extends Phaser.Physics.Arcade.Sprite {
     this.passenger.setVisible(!!name);
   }
 
+  // Små streger ud fra fronten, når hun dytter.
+  honk() {
+    const scene = this.scene;
+    for (const off of [-0.5, 0, 0.5]) {
+      const a = this.heading + off;
+      const line = scene.add.rectangle(this.x + Math.cos(a) * 14, this.y + Math.sin(a) * 14, 5, 2, 0xffffff)
+        .setRotation(a).setDepth(6000);
+      scene.tweens.add({
+        targets: line,
+        x: line.x + Math.cos(a) * 8,
+        y: line.y + Math.sin(a) * 8,
+        alpha: 0,
+        duration: 300,
+        onComplete: () => line.destroy(),
+      });
+    }
+  }
+
   setWheels(on) {
     this.hasWheels = on;
     const key = on ? 'car_hd_wheels' : 'car_hd';
