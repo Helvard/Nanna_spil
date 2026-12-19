@@ -44,7 +44,35 @@ export default class BootScene extends Phaser.Scene {
     });
 
     this.makeTextures();
+    this.makeSmoothCar();
     this.scene.start('Town');
+  }
+
+  // Bilen drejer frit, så den tegnes fra den lige opadvendte tegning, forstørret 8 gange
+  // med skarpe pixels og derefter vist med blød filtrering. Så bliver den ikke takket på skrå.
+  // Den indbyggede skygge (næsten sort) fjernes; skyggen tegnes separat under bilen.
+  makeSmoothCar() {
+    const S = 8;
+    const src = this.textures.getFrame('car', 0);
+    const img = src.source.image;
+    const tmp = document.createElement('canvas');
+    tmp.width = 16;
+    tmp.height = 16;
+    const tctx = tmp.getContext('2d');
+    tctx.drawImage(img, src.cutX, src.cutY, 16, 16, 0, 0, 16, 16);
+    const data = tctx.getImageData(0, 0, 16, 16);
+    const p = data.data;
+    for (let i = 0; i < p.length; i += 4) {
+      if (p[i] < 30 && p[i + 1] < 30 && p[i + 2] < 30) p[i + 3] = 0;
+    }
+    tctx.putImageData(data, 0, 0);
+
+    const tex = this.textures.createCanvas('car_hd', 16 * S, 16 * S);
+    const ctx = tex.getContext();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(tmp, 0, 0, 16 * S, 16 * S);
+    tex.refresh();
+    tex.setFilter(Phaser.Textures.FilterMode.LINEAR);
   }
 
   makeTextures() {
