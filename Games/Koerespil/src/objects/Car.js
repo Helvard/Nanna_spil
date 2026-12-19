@@ -3,11 +3,13 @@
 
 const ACCEL = 150;        // px/s² når hun giver gas
 const BRAKE = 280;        // px/s² når hun bremser
-const FRICTION = 90;      // px/s² når hun slipper
+const FRICTION = 180;     // px/s² når hun slipper (stopper på godt et halvt sekund)
 const MAX_ROAD = 115;     // topfart på vejen
 const MAX_GRASS = 55;     // topfart på græs
 const MAX_REVERSE = 40;
 const TURN = 2.8;         // radianer/s ved fuld fart
+const SNAP = 7;           // radianer/s: så hurtigt retter bilen sig ind efter rattet slippes
+const STEP = Math.PI / 4; // tegningen har 8 retninger
 
 export default class Car extends Phaser.Physics.Arcade.Sprite {
   constructor(scene, x, y, angle = 0) {
@@ -57,6 +59,14 @@ export default class Car extends Phaser.Physics.Arcade.Sprite {
       // Rattet virker kun, når bilen ruller, og drejer modsat når den bakker.
       const grip = Phaser.Math.Clamp(Math.abs(this.speed) / 35, 0, 1);
       this.heading += steer * TURN * grip * Math.sign(this.speed || 1) * dt;
+      // Når rattet slippes, retter bilen sig ind efter den nærmeste af de 8 tegnede retninger.
+      // Ellers kører den fx 20 grader skævt, mens tegningen peger lige ud, og det ligner drift.
+      if (steer === 0) {
+        const target = Math.round(this.heading / STEP) * STEP;
+        const diff = target - this.heading;
+        const maxStep = SNAP * dt;
+        this.heading = Math.abs(diff) <= maxStep ? target : this.heading + Math.sign(diff) * maxStep;
+      }
     }
 
     this.setVelocity(Math.cos(this.heading) * this.speed, Math.sin(this.heading) * this.speed);
