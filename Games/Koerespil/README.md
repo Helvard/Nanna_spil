@@ -13,12 +13,13 @@ Designdokument: https://claude.ai/artifact/SmSz2Yij9ZH97A1pDM9sMU
 - Almindelig bilstyring: op = gas, ned = bremse/bak, venstre/højre drejer (rattet retter selv op)
 - Bilen kører langsommere på græs; huse og træer stopper den blødt
 - 4 faste personer, hver med sit eget hus, og 8 opgaver, der kommer i fast rækkefølge og starter forfra
-- Mellemrum (eller Enter) tager opgaven
+- Mellemrum (eller Enter) tager opgaven. H dytter med hornet, M slår musikken til og fra
+- Lyde laves i browseren (`src/systems/sfx.js`): horn, motor, glade toner ved opgaver og hjerter, plask i mudder
 - Mudderet spærrer, indtil bilen har terrænhjul. Hjulene købes i garagen for 3 hjerter: kør hen og hold
   stille i ringen, og tryk mellemrum. Bilen får synlige store hjul
 - Hjerter, opgave og hjul gemmes i browseren (`localStorage`, nøgle `koerespil-v1`)
 
-Ikke med endnu: trailer, lyd, navne på personerne.
+Ikke med endnu: trailer, navne på personerne.
 
 ## Ny version
 
@@ -42,3 +43,4 @@ Pi'en blive ved med at køre den gamle kode. En ny kodefil skal også skrives p�
 | --- | --- | --- |
 | Fliser, huse, træer, figurer, ansigter, hjerte | [Ninja Adventure](https://pixel-boy.itch.io/ninja-adventure-asset-pack) af Pixel-boy | CC0 |
 | Bilen | Mini Pixel Pack 2 af GrafxKid | CC0 |
+| Musik (`music.ogg`) | Ninja Adventure af Pixel-boy (samme som Regnespil) | CC0 |
