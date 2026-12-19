@@ -1,10 +1,12 @@
 import Activity from './Activity.js';
 import { makeTask } from '../systems/tasks.js';
+import { makeSpellingTask, letterChoices } from '../systems/words.js';
 
 // Broen: skiltet viser fx 2 + 5. Ved bredden ligger tre stakke planker.
 // Hun tager den stak, hun tror passer, og bærer den hen til hullet i broen.
 
 const STACK_SPACING = 2; // px mellem planker i en stak
+const LETTER_PLANKS = 5; // Stave-land: hver stak har 5 planker og et bogstav
 
 export default class BridgeActivity extends Activity {
   constructor(scene, cfg, blockers) {
@@ -12,6 +14,7 @@ export default class BridgeActivity extends Activity {
     this.gap = cfg.gap; // { x, y, w, h } i pixels: stykket af floden broen skal dække
     this.approach = cfg.approach; // [x, y] hvor hun står for at lægge planker
     this.stackSpots = cfg.stacks; // tre [x, y]
+    this.spell = cfg.spell; // Stave-land: 'letter' eller 'first'
 
     const [sx, sy] = cfg.sign;
     this.sign = scene.add.image(sx, sy, 'sign').setOrigin(0.5, 1).setDepth(sy);
@@ -31,7 +34,8 @@ export default class BridgeActivity extends Activity {
   }
 
   newTask() {
-    super.newTask(makeTask(this.op, this.task));
+    const task = this.spell ? makeSpellingTask(this.spell, this.task) : makeTask(this.op, this.task, this.max);
+    super.newTask(task);
     this.makeStacks();
   }
 
@@ -39,22 +43,28 @@ export default class BridgeActivity extends Activity {
     this.stacks.forEach((s) => s.container.destroy());
     this.stacks = [];
     const ans = this.task.answer;
-    const options = new Set([ans]);
-    const candidates = Phaser.Utils.Array.Shuffle([ans - 2, ans - 1, ans + 1, ans + 2].filter((n) => n >= 1 && n <= 10));
-    for (const c of candidates) {
-      if (options.size >= 3) break;
-      options.add(c);
+    let values;
+    if (this.spell) {
+      values = letterChoices([ans], 3);
+    } else {
+      const options = new Set([ans]);
+      const candidates = Phaser.Utils.Array.Shuffle([ans - 2, ans - 1, ans + 1, ans + 2].filter((n) => n >= 1 && n <= this.max));
+      for (const c of candidates) {
+        if (options.size >= 3) break;
+        options.add(c);
+      }
+      values = Phaser.Utils.Array.Shuffle([...options]);
     }
-    const values = Phaser.Utils.Array.Shuffle([...options]);
     values.forEach((n, i) => {
       const [x, y] = this.stackSpots[i];
       const container = this.scene.add.container(x, y).setDepth(y);
-      for (let k = 0; k < n; k++) {
+      const planks = this.spell ? LETTER_PLANKS : n;
+      for (let k = 0; k < planks; k++) {
         const pl = this.scene.add.image(0, -3 - k * STACK_SPACING, 'plank');
         container.add(pl);
       }
       // tallet på en lille hvid plade foran stakken
-      const plate = this.scene.add.rectangle(0, 6, n >= 10 ? 15 : 11, 11, 0xffffff).setStrokeStyle(1, 0x3b2a20);
+      const plate = this.scene.add.rectangle(0, 6, String(n).length > 1 ? 15 : 11, 11, 0xffffff).setStrokeStyle(1, 0x3b2a20);
       container.add(plate);
       const digits = String(n);
       [...digits].forEach((d, j) => {
@@ -82,7 +92,8 @@ export default class BridgeActivity extends Activity {
   // Lægger hun plankerne fra sig et andet sted (fx samler æbler), kommer stakken tilbage.
   update(p) {
     const s = this.carryingStack;
-    if (s && s.taken && !this.busy && !(p.carryKey === 'plank' && p.carried === s.n)) {
+    const planks = this.spell ? LETTER_PLANKS : s && s.n;
+    if (s && s.taken && !this.busy && !(p.carryKey === 'plank' && p.carried === planks)) {
       s.taken = false;
       s.container.setVisible(true);
       this.carryingStack = null;
@@ -98,7 +109,7 @@ export default class BridgeActivity extends Activity {
     }
     stack.taken = true;
     stack.container.setVisible(false);
-    p.setCarry(stack.n, 'plank');
+    p.setCarry(this.spell ? LETTER_PLANKS : stack.n, 'plank');
     this.scene.sfx.pick(1);
     this.carryingStack = stack;
   }
@@ -129,7 +140,8 @@ export default class BridgeActivity extends Activity {
 
     this.scene.time.delayedCall(n * 160 + 450, () => {
       flying.forEach((pl) => pl.destroy());
-      if (n === this.task.answer) {
+      const value = this.spell ? stack && stack.n : n;
+      if (value === this.task.answer) {
         this.buildBridge(n, true);
         this.bubble.hide();
         this.registerCorrect();

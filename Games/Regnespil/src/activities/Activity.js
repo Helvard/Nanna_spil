@@ -9,6 +9,7 @@ export default class Activity {
     this.index = cfg.index;
     this.baseSupport = cfg.support;
     this.op = cfg.op || '+';
+    this.max = cfg.max || 10; // største tal i zonen (10 eller 20)
     this.cleared = !!cfg.cleared;
     this.flagAt = cfg.flagAt;
     this.task = null;

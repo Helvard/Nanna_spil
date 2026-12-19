@@ -11,7 +11,8 @@ billeder og tal.
 | --- | --- | --- |
 | Plus-land | + med resultat 0–10 | Bygget |
 | Minus-land | − inden for 0–10 (svaret er aldrig 0) | Bygget |
-| Store Plus-land | + op til 20 | Ikke bygget endnu (hammer på huset, når Minus-land er klaret) |
+| Blandet land | + og − blandet inden for 0–10 | Bygget (snekort) |
+| Store Plus-land | + over tieren, resultat 11–20 | Bygget (ørkenkort) |
 
 ## Plus-land: de 5 destinationer
 
@@ -57,7 +58,7 @@ i incognito, forsvinder det ved genstart.
 
 - `game.js` – Phaser-opsætning (640 x 352 px; zonerne er zoomet 1,5 gange)
 - `src/scenes/` – indlæsning, hovedkort (`OverworldScene`) og zonekort (`ZoneScene`)
-- `src/zones/plus.js`, `src/zones/minus.js` – zonernes kort: stier, floder, destinationer, dør. En ny zone er en ny fil her plus en linje i `ZONES` i `src/systems/progress.js`
+- `src/zones/*.js` – zonernes kort: stier, floder, destinationer, dør. En ny zone er en ny fil her plus en linje i `ZONES` i `src/systems/progress.js`
 - `src/activities/` – de tre aktivitetstyper (sulten dyr, bro, talsten)
 - `src/objects/` – figur, træ, gris, tankeboble
 - `src/systems/` – opgaver, fremskridt, jord/vand, lydeffekter, pixel-tegninger
@@ -68,3 +69,32 @@ i incognito, forsvinder det ved genstart.
 Fra [Ninja Adventure](https://pixel-boy.itch.io/ninja-adventure-asset-pack) af Pixel-boy,
 udgivet under CC0, via [pixel-boy/NinjaAdventure](https://github.com/pixel-boy/NinjaAdventure).
 Æbler, planker, sten, flag, kister, vand og tal er tegnet i kode (`src/systems/sprites.js`).
+
+## Blandet land og Store Plus-land
+
+- **Blandet land** (sne): hver opgave er tilfældigt plus eller minus, så hun skal kigge på tegnet.
+  Samme opbygning som Minus-land.
+- **Store Plus-land** (ørken): a + b med resultat 11–20, hvor begge tal er højst 10.
+  Talstenene går fra 10 til 20, og hun kan bære op til 20 æbler eller planker.
+
+Zonens jord vælges med `ground` i zonefilen: `grass`, `forest`, `sand` eller `snow`.
+Tal over 10 slås til med `max: 20`.
+
+## Stave-land (`index.html?verden=stave`)
+
+Samme spil og samme figur, men sit eget hovedkort (mørkt græs) og sit eget fremskridt
+(nøgle `stavespil-v1`). Kun store bogstaver og billeder, ingen lyd endnu.
+
+| Zone | Hvad hun øver | Jord |
+| --- | --- | --- |
+| Bogstav-land | Find det samme bogstav (sten og planker) og byg ord med bogstaverne svagt i felterne | Græs |
+| Første-bogstav-land | Et billede, fx en sol; find S. Hjælpen er ordet under billedet med S markeret | Ørken |
+| Ord-land | Stav hele ordet med klodser ud fra billedet; hjælpen falder fra svage bogstaver til tomme felter | Sne |
+
+Aktiviteter:
+- **Sten** og **planker** (`spell: 'letter'` eller `'first'`): de samme som i Regneland, men med bogstaver.
+- **Ord** (`type: 'word'`): et skilt med et billede og et tomt felt pr. bogstav. Trækloder med
+  bogstaver ligger rundt om; hun bærer dem hen én ad gangen fra venstre. Forkert klods hopper hjem.
+
+Ordene og billederne står i `src/systems/pictures.js` (SOL, IS, HUS, BIL, MUS, KAT, KO, AND,
+ÆG, TOG, BÅD). Et nyt ord er et nyt 16 x 16-billede der; opgaverne laves i `src/systems/words.js`.

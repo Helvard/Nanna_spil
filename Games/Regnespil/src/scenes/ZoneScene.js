@@ -2,6 +2,7 @@ import Player from '../objects/Player.js';
 import FeedActivity from '../activities/FeedActivity.js';
 import BridgeActivity from '../activities/BridgeActivity.js';
 import StonesActivity from '../activities/StonesActivity.js';
+import WordActivity from '../activities/WordActivity.js';
 import Sfx from '../systems/sfx.js';
 import { paintGround, T } from '../systems/ground.js';
 import { sparkle, bindCommonKeys, startMusic } from '../systems/fx.js';
@@ -10,9 +11,17 @@ import {
 } from '../systems/progress.js';
 import plusZone from '../zones/plus.js';
 import minusZone from '../zones/minus.js';
+import storplusZone from '../zones/storplus.js';
+import blandetZone from '../zones/blandet.js';
+import bogstavZone from '../zones/bogstav.js';
+import forlydZone from '../zones/forlyd.js';
+import ordZone from '../zones/ord.js';
 
-const ZONE_CONFIGS = { plus: plusZone, minus: minusZone };
-const ACTIVITY_TYPES = { feed: FeedActivity, bridge: BridgeActivity, stones: StonesActivity };
+const ZONE_CONFIGS = {
+  plus: plusZone, minus: minusZone, storplus: storplusZone, blandet: blandetZone,
+  bogstav: bogstavZone, forlyd: forlydZone, ord: ordZone,
+};
+const ACTIVITY_TYPES = { feed: FeedActivity, bridge: BridgeActivity, stones: StonesActivity, word: WordActivity };
 const ZOOM = 1.5; // zonekortet vises lidt tættere på end hovedkortet, som vises helt
 
 // Zonekortet: 5 destinationer, hun kan gå frit imellem. Kameraet følger hende.
@@ -42,7 +51,7 @@ export default class ZoneScene extends Phaser.Scene {
       paths: cfg.paths,
       water: cfg.rivers,
       seed: cfg.seed,
-      dark: !!cfg.dark,
+      ground: cfg.ground,
     });
     this.buildRiverBlockers();
     this.buildDecorations();
@@ -51,7 +60,7 @@ export default class ZoneScene extends Phaser.Scene {
     this.activities = cfg.destinations.map((d, index) => {
       const Type = ACTIVITY_TYPES[d.type];
       return new Type(this, {
-        tint: cfg.animalTint, ...d, op: cfg.op, index, cleared: cleared[index],
+        tint: cfg.animalTint, ...d, op: cfg.op, max: cfg.max, index, cleared: cleared[index],
       }, this.blockers);
     });
 
