@@ -209,6 +209,27 @@ export default class BootScene extends Phaser.Scene {
   }
 
   makeTextures() {
+    // Høne (to gå-billeder) og lille fugl (vinger oppe/nede).
+    const hen = (key, legs) => this.makePixelArt(key, 9, 9, (c) => {
+      c.fillStyle = '#d8392b'; c.fillRect(5, 0, 2, 1);           // kam
+      c.fillStyle = '#3a3a4a'; c.fillRect(1, 2, 7, 5); c.fillRect(4, 1, 4, 2);
+      c.fillStyle = '#ffffff'; c.fillRect(2, 3, 5, 3); c.fillRect(5, 2, 2, 1);
+      c.fillStyle = '#e6e0d0'; c.fillRect(2, 5, 4, 1);
+      c.fillStyle = '#f0a020'; c.fillRect(8, 2, 1, 1);           // næb
+      c.fillStyle = '#000000'; c.fillRect(6, 2, 1, 1);           // øje
+      c.fillStyle = '#f0a020';
+      if (legs) { c.fillRect(3, 7, 1, 2); c.fillRect(5, 7, 1, 2); } else { c.fillRect(2, 7, 1, 2); c.fillRect(6, 7, 1, 2); }
+    });
+    hen('chicken0', true);
+    hen('chicken1', false);
+    const bird = (key, up) => this.makePixelArt(key, 7, 5, (c) => {
+      c.fillStyle = '#4a3a30'; c.fillRect(2, 2, 3, 2); c.fillRect(5, 1, 1, 2);
+      c.fillStyle = '#f0a020'; c.fillRect(6, 2, 1, 1);
+      c.fillStyle = '#6a5444';
+      if (up) { c.fillRect(1, 0, 2, 2); c.fillRect(3, 0, 1, 1); } else { c.fillRect(1, 3, 3, 2); }
+    });
+    bird('bird0', false);
+    bird('bird1', true);
     this.makePixelArt('lights_icon', 24, 20, (c) => {
       // Lygte med lysstråler.
       c.fillStyle = '#3a3a4a'; c.fillRect(1, 5, 10, 10);

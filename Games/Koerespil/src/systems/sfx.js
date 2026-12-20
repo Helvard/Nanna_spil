@@ -96,6 +96,32 @@ export const sfx = {
     tone(220, 0, 0.12, { vol: 0.08 });
     tone(175, 0.13, 0.18, { vol: 0.08 });
   },
+  cluck() {
+    if (!ready()) return;
+    tone(700, 0, 0.05, { vol: 0.05, slideTo: 500 });
+    tone(760, 0.08, 0.05, { vol: 0.05, slideTo: 520 });
+    tone(900, 0.16, 0.08, { vol: 0.05, slideTo: 600 });
+  },
+  flap() {
+    if (!ready()) return;
+    for (let i = 0; i < 4; i++) noise(i * 0.06, 0.04, { vol: 0.12, freq: 1800 });
+  },
+  rustle() {
+    if (!ready()) return;
+    noise(0, 0.3, { vol: 0.15, freq: 2500 });
+  },
+  // Lille fuglekvidder i baggrunden.
+  chirp() {
+    if (!ready()) return;
+    const f = 2200 + Math.random() * 1200;
+    tone(f, 0, 0.06, { type: 'sine', vol: 0.025, slideTo: f * 1.3 });
+    tone(f * 1.1, 0.09, 0.07, { type: 'sine', vol: 0.025, slideTo: f * 0.9 });
+  },
+  // Græshoppe i skoven.
+  cricket() {
+    if (!ready()) return;
+    for (let i = 0; i < 3; i++) tone(4200, i * 0.07, 0.04, { type: 'square', vol: 0.008 });
+  },
   // Motorbrum, der følger farten. Kaldes hvert billede.
   engine(speed) {
     if (!ready()) return;

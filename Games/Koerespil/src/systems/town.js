@@ -156,8 +156,8 @@ export function buildTown(scene) {
   const addTree = (tx, ty, frame) => {
     const x = tx * TILE + 8;
     const y = ty * TILE;
-    scene.add.image(x, y, 'nature', frame).setOrigin(0.5, 1).setDepth(y);
-    addWall(x, y - 5, 14, 8);
+    const img = scene.add.image(x, y, 'nature', frame).setOrigin(0.5, 1).setDepth(y);
+    addWall(x, y - 5, 14, 8).tree = img;
   };
   for (const [tx, ty] of TREES) addTree(tx, ty, 'tree_round');
 
