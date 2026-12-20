@@ -102,6 +102,7 @@ export default class HudScene extends Phaser.Scene {
 
   // Næste opgave kræver en opgradering: skærmen viser den -> garage.
   onGarageTask({ icon }) {
+    this.panelMode = 'garage';
     this.face.setTexture(icon).setAlpha(1);
     this.fit(this.face, 40);
     this.place.setTexture('houses', PLACES.garage.key).setScale(0.6);
@@ -109,8 +110,8 @@ export default class HudScene extends Phaser.Scene {
     this.keyHint.setVisible(false);
   }
 
-  onGarageOpen({ hearts, price, icon }) {
-    this.shopIcon.setTexture(icon).setAngle(0);
+  onGarageOpen({ hearts, price, icon, frame }) {
+    this.shopIcon.setTexture(icon, frame).setAngle(0);
     this.fit(this.shopIcon, 44, 3);
     // Kun hjulet drejer rundt.
     if (icon === 'wheel_icon') this.shopSpin.resume(); else this.shopSpin.pause();
@@ -145,10 +146,14 @@ export default class HudScene extends Phaser.Scene {
     this.shopKey.setVisible(false);
     this.tweens.add({ targets: this.shopIcon, scale: this.shopIcon.scale * 1.6, duration: 250, yoyo: true });
     this.time.delayedCall(1300, () => this.onGarageClose());
-    this.tweens.add({ targets: this.panel, scale: 0, duration: 250, ease: 'Back.In', onComplete: () => this.panel.setVisible(false) });
+    // Opgaveskærmen lukkes kun, hvis den viste vej til garagen; en igangværende opgave bliver stående.
+    if (this.panelMode === 'garage') {
+      this.tweens.add({ targets: this.panel, scale: 0, duration: 250, ease: 'Back.In', onComplete: () => this.panel.setVisible(false) });
+    }
   }
 
   onOffer(task) {
+    this.panelMode = 'task';
     const key = PLACES[task.to].key;
     this.place.setTexture('houses', key);
     // Høje bygninger (gården) skaleres ned, så de passer i skærmen.

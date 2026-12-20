@@ -47,6 +47,9 @@ export default class BootScene extends Phaser.Scene {
     const houses = this.textures.get('houses');
     houses.add('house_orange', 0, 0, 0, 64, 48);
     houses.add('house_orange2', 0, 128, 0, 64, 48);
+    houses.add('house_tan', 0, 64, 0, 64, 48);
+    houses.add('banner_red', 0, 352, 320, 16, 32);
+    houses.add('banner_green', 0, 384, 320, 16, 32);
     houses.add('house_red', 0, 192, 0, 64, 48);
     houses.add('shop_blue', 0, 256, 0, 48, 48);
     houses.add('shop_green', 0, 304, 0, 64, 48);
@@ -60,6 +63,12 @@ export default class BootScene extends Phaser.Scene {
     const nature = this.textures.get('nature');
     nature.add('tree_round', 0, 0, 0, 32, 32);
     nature.add('tree_pine', 0, 32, 0, 32, 32);
+    nature.add('sunflower', 0, 0, 176, 16, 16);
+    nature.add('heart_flower', 0, 48, 176, 16, 16);
+    nature.add('daisy', 0, 96, 176, 16, 16);
+    nature.add('tree_pink', 0, 0, 288, 48, 48);
+    nature.add('tree_orange', 0, 144, 288, 48, 48);
+    nature.add('berry_bush', 0, 112, 224, 32, 32);
 
     // Figur-arkene: kolonner = retning (ned, op, venstre, højre), rækker 0-3 = gå-cyklus.
     for (const name of PEOPLE) {

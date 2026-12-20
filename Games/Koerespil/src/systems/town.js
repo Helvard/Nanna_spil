@@ -40,18 +40,30 @@ export const PLACES = {
   farm: { key: 'farm', tx: 53, ty: 14 },
   bakery: { key: 'bakery', tx: 54, ty: 24 },
   cabin: { key: 'hut_wood', tx: 12, ty: 38 },
+  myHome: { key: 'house_tan', tx: 18, ty: 4 },
   den: { key: 'hut_straw', tx: 33, ty: 38 },
 };
 
 // Træer (flise-position for træets fod).
 const TREES = [
-  [1, 2], [7, 2], [14, 3], [19, 2], [26, 3], [37, 2], [41, 3], [44, 2],
+  [1, 2], [7, 2], [37, 2], [41, 3], [44, 2],
   [1, 9], [1, 15], [1, 21], [1, 28], [45, 9], [45, 20], [45, 28],
   [7, 28], [13, 28], [20, 29], [27, 28], [34, 29], [40, 28],
   [6, 9], [15, 8], [19, 11], [27, 8], [34, 9], [40, 8], [41, 12],
   [6, 19], [7, 23], [27, 20], [30, 18], [39, 19], [41, 22],
   // Bag mudderet
   [52, 3], [57, 2], [63, 4], [51, 9], [58, 9], [64, 10], [52, 20], [58, 19], [64, 21], [52, 28], [59, 29], [64, 28],
+];
+
+// Pynt til hendes eget hus, købt én ting ad gangen for hjerter: [tekstur, udsnit, x, y (fod)].
+export const HOME_DECOS = [
+  [['nature', 'sunflower', 280, 64], ['nature', 'sunflower', 360, 64]],
+  [['nature', 'tree_pink', 238, 58]],
+  [['nature', 'heart_flower', 266, 64], ['nature', 'heart_flower', 376, 64], ['nature', 'heart_flower', 392, 60]],
+  [['nature', 'tree_orange', 404, 54]],
+  [['nature', 'berry_bush', 268, 40], ['nature', 'berry_bush', 372, 38]],
+  [['houses', 'banner_red', 222, 62], ['houses', 'banner_green', 420, 62]],
+  [['nature', 'daisy', 232, 28], ['nature', 'daisy', 410, 24]],
 ];
 
 // Lidt pynt ved gården.
