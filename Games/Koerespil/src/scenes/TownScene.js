@@ -1,6 +1,6 @@
 import Car from '../objects/Car.js';
 import { PEOPLE, CAR_COLORS } from './BootScene.js';
-import { PLACES } from '../systems/town.js';
+import { PLACES, HOME_DECOS } from '../systems/town.js';
 import { buildTown, isMudColumn, TILE, MAP_W, MAP_H, DARK_Y0 } from '../systems/town.js';
 import { loadSave, saveGame } from '../systems/save.js';
 import { initSfx, sfx } from '../systems/sfx.js';
@@ -63,7 +63,8 @@ const TASKS = [
 ];
 
 const PLACES_KEYS = Object.fromEntries(Object.entries(PLACES).map(([k, v]) => [k, v.key]));
-const STOP_RADIUS = 24; // hvor tæt bilen skal holde på ringens midte
+const STOP_RADIUS = 24;
+const DECO_PRICE = 2; // hvor tæt bilen skal holde på ringens midte
 
 export default class TownScene extends Phaser.Scene {
   constructor() {
@@ -130,6 +131,12 @@ export default class TownScene extends Phaser.Scene {
     this.fx.butterflies(6, { x: 6 * TILE, y: 6 * TILE, w: 36 * TILE, h: 18 * TILE });
     this.fx.butterflies(3, { x: 51 * TILE, y: 3 * TILE, w: 13 * TILE, h: 24 * TILE });
 
+    // Hendes eget hus: et hjerte over taget, og den pynt, hun allerede har købt.
+    const home = this.places.myHome;
+    const homeHeart = this.add.image(home.door.x, home.top - 4, 'heart', 4).setDepth(6000);
+    this.tweens.add({ targets: homeHeart, scale: 1.25, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    for (let i = 0; i < Math.min(this.save.deco, HOME_DECOS.length); i++) this.placeDeco(i, false);
+
     this.taskIndex = this.save.taskIndex % TASKS.length;
 
     // Personerne står ved deres dør, eller dér hvor den sidste tur endte.
@@ -148,6 +155,7 @@ export default class TownScene extends Phaser.Scene {
     // Mellemrum eller Enter: tag opgaven, eller køb i garagen.
     // Holder hun ved garagen og har råd, køber hun; ellers tager hun opgaven.
     const press = () => {
+      if (this.atHome) { this.buyDeco(); return; }
       const canBuy = this.atGarage && this.save.hearts >= this.offerFor(this.nextUpgrade()).price;
       if (canBuy) this.buyUpgrade();
       else if (this.phase === 'offer') this.acceptTask();
@@ -454,6 +462,50 @@ export default class TownScene extends Phaser.Scene {
     });
   }
 
+  // --- Hendes eget hus ---
+
+  placeDeco(i, withShow) {
+    for (const [key, frame, x, y] of HOME_DECOS[i]) {
+      const img = this.add.image(x, y, key, frame).setOrigin(0.5, 1).setDepth(y);
+      if (withShow) {
+        img.setScale(0);
+        this.tweens.add({ targets: img, scale: 1, duration: 400, ease: 'Back.Out' });
+        this.fx.confetti(x, y - 8, 12);
+      }
+    }
+  }
+
+  // Holder hun stille foran sit hus og har råd, vises den næste pynt, hun kan købe.
+  checkHome() {
+    const p = this.stopPoint('myHome');
+    const near = Phaser.Math.Distance.Between(this.car.x, this.car.y, p.x, p.y) < STOP_RADIUS;
+    if (!near) this.homeJustBought = false;
+    const next = this.save.deco;
+    const open = near && this.car.isStopped && this.phase !== 'busy' && !this.homeJustBought
+      && next < HOME_DECOS.length && this.save.hearts >= DECO_PRICE;
+    if (open && !this.atHome) {
+      this.atHome = true;
+      const [key, frame] = HOME_DECOS[next][0];
+      this.events.emit('garage-open', { hearts: this.save.hearts, price: DECO_PRICE, icon: key, frame });
+    } else if (!open && this.atHome) {
+      this.atHome = false;
+      this.events.emit('garage-close');
+    }
+  }
+
+  buyDeco() {
+    if (this.save.hearts < DECO_PRICE || this.save.deco >= HOME_DECOS.length) return;
+    this.save.hearts -= DECO_PRICE;
+    sfx.buy();
+    this.placeDeco(this.save.deco, true);
+    this.save.deco += 1;
+    saveGame(this.save);
+    this.atHome = false;
+    this.homeJustBought = true;
+    this.updateGarageIcon();
+    this.events.emit('upgrade-bought', this.save.hearts);
+  }
+
   // --- Garagen og opgraderingerne ---
 
   checkGarage() {
@@ -622,6 +674,7 @@ export default class TownScene extends Phaser.Scene {
     const dt = Math.min(delta, 50) / 1000;
     this.car.update(dt, this.groundAt(this.car.x, this.car.y));
     this.checkGarage();
+    this.checkHome();
     sfx.engine(this.car.speed);
     this.drawDarkness();
     this.critters.update(time, this.car);
