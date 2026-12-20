@@ -24,6 +24,7 @@ Designdokument: https://claude.ai/artifact/SmSz2Yij9ZH97A1pDM9sMU
 - Malerværksted: når hjul og trailer er købt, kan bilen males rød, grøn, gul og blå igen for 2 hjerter (vises kun, når hun har råd)
 - Parkerede biler ved butikkerne
 - Mørk skov syd for byen med en træhytte og en stråhytte. Uden forlygter stopper bilen ved skovkanten (en lygte blinker over den). Forlygterne koster 6 hjerter; så lyser en kegle foran bilen op i mørket, og der er ildfluer og lys ved hytterne
+- Levende by: den, der venter, vinker og har en tankeboble med billedet af stedet, de vil hen. Glade hjerter ved aflevering. Høns ved gården løber kaglende væk fra bilen, fugle på vejen letter, og træer rasler og taber blade, når bilen kører ind i dem. Fuglekvidder i byen og græshopper i skoven (`src/systems/critters.js`)
 - Hjerter, opgave, hjul, trailer, lygter og farve gemmes i browseren (`localStorage`, nøgle `koerespil-v1`)
 
 Ikke med endnu: navne på personerne, båd.

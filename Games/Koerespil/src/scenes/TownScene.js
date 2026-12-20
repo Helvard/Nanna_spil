@@ -1,9 +1,11 @@
 import Car from '../objects/Car.js';
 import { PEOPLE, CAR_COLORS } from './BootScene.js';
+import { PLACES } from '../systems/town.js';
 import { buildTown, isMudColumn, TILE, MAP_W, MAP_H, DARK_Y0 } from '../systems/town.js';
 import { loadSave, saveGame } from '../systems/save.js';
 import { initSfx, sfx } from '../systems/sfx.js';
 import { Effects } from '../systems/effects.js';
+import { Critters } from '../systems/critters.js';
 
 // Hvor hver person bor.
 const HOMES = {
@@ -60,6 +62,7 @@ const TASKS = [
   { who: 'boy', from: 'cabin', to: 'boyHome', needs: ['lights'] },
 ];
 
+const PLACES_KEYS = Object.fromEntries(Object.entries(PLACES).map(([k, v]) => [k, v.key]));
 const STOP_RADIUS = 24; // hvor tæt bilen skal holde på ringens midte
 
 export default class TownScene extends Phaser.Scene {
@@ -80,11 +83,22 @@ export default class TownScene extends Phaser.Scene {
     // Bilen starter på tværvejen ude til venstre og kører mod højre.
     this.car = new Car(this, 5 * TILE, 15 * TILE, 0);
     this.lastBump = 0;
-    this.physics.add.collider(this.car, town.walls, () => {
-      if (Math.abs(this.car.speed) > 30 && this.time.now - this.lastBump > 300) sfx.bump();
+    this.critters = new Critters(this);
+    this.physics.add.collider(this.car, town.walls, (car, wall) => {
+      const hard = Math.abs(this.car.speed) > 30 && this.time.now - this.lastBump > 300;
+      if (hard) {
+        sfx.bump();
+        // Bilen klemmes lidt sammen, som en blød legetøjsbil.
+        const s = 2 / 8;
+        this.tweens.add({ targets: this.car, scaleX: s * 1.15, scaleY: s * 0.85, duration: 80, yoyo: true, onComplete: () => this.car.setScale(s) });
+      }
+      if (wall.tree) this.critters.shakeTree(wall.tree);
       this.lastBump = this.time.now;
       this.car.bump();
     });
+    this.critters.addChickens(5, { x: 870, y: 270, w: 100, h: 48 });
+    this.critters.addBirds([[200, 76], [560, 236], [440, 396], [696, 150], [60, 300], [380, 120]]);
+    this.nextAmbient = 0;
     this.mudCollider = this.physics.add.collider(this.car, town.mudWalls, () => this.hitMud());
     this.darkCollider = this.physics.add.collider(this.car, town.darkWalls, () => this.hitDark());
     this.makeDarkness();
@@ -238,7 +252,48 @@ export default class TownScene extends Phaser.Scene {
     }
     this.phase = 'offer';
     sfx.offer();
+    this.showWish(task);
     this.events.emit('task-offer', task);
+  }
+
+  // Den, der venter, får en tankeboble med billedet af stedet, de gerne vil hen, og vinker.
+  showWish(task) {
+    const target = task.cargo ? this.cargoItem : this.people[task.who].sprite;
+    const place = PLACES_KEYS[task.to];
+    const pic = this.add.image(0, -2, 'houses', place);
+    pic.setScale(Math.min(14 / pic.width, 13 / pic.height));
+    const bubble = this.add.image(0, 0, 'bubble').setScale(1.1);
+    this.wish = this.add.container(target.x, target.y - target.displayHeight - 14, [bubble, pic]).setDepth(5200).setScale(0);
+    this.tweens.add({ targets: this.wish, scale: 1, duration: 300, ease: 'Back.Out' });
+    this.wishBob = this.tweens.add({ targets: this.wish, y: this.wish.y - 3, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut', delay: 300 });
+    if (!task.cargo) {
+      target.setAngle(-8);
+      this.waveTween = this.tweens.add({ targets: target, angle: 8, duration: 260, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    }
+  }
+
+  hideWish() {
+    if (this.waveTween) {
+      this.waveTween.stop();
+      this.waveTween = null;
+      if (this.task.who) this.people[this.task.who].sprite.setAngle(0);
+    }
+    if (!this.wish) return;
+    const w = this.wish;
+    this.wish = null;
+    this.wishBob.stop();
+    this.tweens.add({ targets: w, scale: 0, duration: 200, ease: 'Back.In', onComplete: () => w.destroy() });
+  }
+
+  // Små hjerter, der stiger op fra en glad person.
+  happyHearts(x, y) {
+    for (let i = 0; i < 3; i++) {
+      const h = this.add.image(x + (i - 1) * 6, y, 'heart', 4).setScale(0.5).setDepth(5200);
+      this.tweens.add({
+        targets: h, y: y - 24 - i * 4, alpha: 0, duration: 900, delay: i * 150, ease: 'Sine.Out',
+        onComplete: () => h.destroy(),
+      });
+    }
   }
 
   acceptTask() {
@@ -270,6 +325,7 @@ export default class TownScene extends Phaser.Scene {
 
   pickUp() {
     this.phase = 'busy';
+    this.hideWish();
     this.car.frozen = true;
     this.ring.setVisible(false);
     if (this.task.cargo) {
@@ -356,6 +412,7 @@ export default class TownScene extends Phaser.Scene {
       onComplete: () => {
         this.placePerson(who, to);
         this.cheer(who);
+        this.happyHearts(door.x, door.y - 20);
         this.giveHeart();
       },
     });
@@ -567,6 +624,13 @@ export default class TownScene extends Phaser.Scene {
     this.checkGarage();
     sfx.engine(this.car.speed);
     this.drawDarkness();
+    this.critters.update(time, this.car);
+    // Lyde i baggrunden: fugle om dagen, græshopper i skoven.
+    if (time > this.nextAmbient) {
+      const inForest = this.car.y > DARK_Y0 * TILE;
+      if (inForest) sfx.cricket(); else sfx.chirp();
+      this.nextAmbient = time + (inForest ? Phaser.Math.Between(400, 1400) : Phaser.Math.Between(2500, 6000));
+    }
     this.fx.trail(this.car, this.groundAt(this.car.x, this.car.y));
     if (this.needsDriveHint) {
       this.drivenSinceStart += Math.abs(this.car.speed) * dt;
