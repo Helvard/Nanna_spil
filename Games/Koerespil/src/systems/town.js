@@ -5,7 +5,10 @@
 
 export const TILE = 16;
 export const MAP_W = 66;
-export const MAP_H = 30;
+export const MAP_H = 46;
+
+// Syd for byen (fra række 31) ligger en mørk skov, som bilen kun kan køre ind i med forlygter.
+export const DARK_Y0 = 31;
 
 export const MUD_X0 = 47; // første mudder-kolonne
 export const MUD_X1 = 49; // sidste mudder-kolonne
@@ -19,6 +22,8 @@ const ROADS = [
   [3, 14, 60, 2],  // tværvej, vandret (fortsætter gennem mudderet ud til gården)
   [23, 4, 2, 22],  // tværvej, lodret
   [61, 14, 2, 12], // markvej bag mudderet
+  [23, 24, 2, 20], // skovvejen ned fra byen
+  [8, 38, 34, 2],  // skovvejen på tværs
 ];
 
 // Steder: tekstur + flise-position for husets nederste venstre hjørne (døren vender nedad mod vejen).
@@ -34,6 +39,8 @@ export const PLACES = {
   garage: { key: 'garage', tx: 17, ty: 24 },
   farm: { key: 'farm', tx: 53, ty: 14 },
   bakery: { key: 'bakery', tx: 54, ty: 24 },
+  cabin: { key: 'hut_wood', tx: 12, ty: 38 },
+  den: { key: 'hut_straw', tx: 33, ty: 38 },
 };
 
 // Træer (flise-position for træets fod).
@@ -146,11 +153,29 @@ export function buildTown(scene) {
     places[name] = { img, door: { x: left + img.width / 2, y: bottom }, top: bottom - img.height };
   }
 
-  for (const [tx, ty] of TREES) {
+  const addTree = (tx, ty, frame) => {
     const x = tx * TILE + 8;
     const y = ty * TILE;
-    scene.add.image(x, y, 'nature', 'tree_round').setOrigin(0.5, 1).setDepth(y);
+    scene.add.image(x, y, 'nature', frame).setOrigin(0.5, 1).setDepth(y);
     addWall(x, y - 5, 14, 8);
+  };
+  for (const [tx, ty] of TREES) addTree(tx, ty, 'tree_round');
+
+  // Skoven: mange grantræer, men ikke på vejene, foran husene eller i mudderet.
+  const free = (tx, ty) => {
+    for (let j = ty - 2; j <= ty + 1; j++) {
+      for (let i = tx - 1; i <= tx + 1; i++) if (grid[j]?.[i] || isMudColumn(i)) return false;
+    }
+    for (const p of [PLACES.cabin, PLACES.den]) {
+      if (tx >= p.tx - 1 && tx <= p.tx + 4 && ty >= p.ty - 4 && ty <= p.ty + 1) return false;
+    }
+    return true;
+  };
+  for (let ty = DARK_Y0 + 2; ty < MAP_H; ty += 2) {
+    for (let tx = 1; tx < MAP_W - 1; tx += 2) {
+      const jx = tx + (rnd.frac() < 0.5 ? 0 : 1);
+      if (rnd.frac() < 0.55 && free(jx, ty)) addTree(jx, ty, 'tree_pine');
+    }
   }
 
   for (const c of PARKED) {
@@ -166,5 +191,9 @@ export function buildTown(scene) {
   const mudWalls = scene.physics.add.staticGroup();
   addWall(MUD_X0 * TILE + 4, (MAP_H * TILE) / 2, 8, MAP_H * TILE, mudWalls);
 
-  return { grid, walls, mudWalls, places };
+  // Mørket spærrer, indtil bilen har forlygter. Væggen ligger langs skovens øverste kant.
+  const darkWalls = scene.physics.add.staticGroup();
+  addWall((MAP_W * TILE) / 2, DARK_Y0 * TILE + 4, MAP_W * TILE, 8, darkWalls);
+
+  return { grid, walls, mudWalls, darkWalls, places };
 }

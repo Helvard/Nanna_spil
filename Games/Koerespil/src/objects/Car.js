@@ -91,6 +91,7 @@ export default class Car extends Phaser.Physics.Arcade.Sprite {
     // Tegningen peger opad, så den drejes en kvart omgang ekstra.
     this.setRotation(this.heading + Math.PI / 2);
     this.shadow.setPosition(this.x + 2, this.y + 2).setRotation(this.rotation).setDepth(this.depth - 1);
+    if (this.lamps) this.lamps.setPosition(this.x, this.y).setRotation(this.rotation).setDepth(this.y + 8.5);
   }
 
   // Kaldt når bilen rammer et hus eller et træ: blødt stop, ingen skade.
@@ -171,6 +172,13 @@ export default class Car extends Phaser.Physics.Arcade.Sprite {
     const img = this.trailer.cargo;
     if (!c) { img.setVisible(false); return; }
     img.setTexture(c.key, c.frame).setOrigin(0.5, 0.5).setScale(0.6).setVisible(true);
+  }
+
+  setLights(on) {
+    if (!on || this.lamps) return;
+    this.hasLights = true;
+    this.lamps = this.scene.add.image(this.x, this.y, 'headlamps_hd').setScale(2 / HD);
+    this.updateFrame();
   }
 
   setWheels(on) {

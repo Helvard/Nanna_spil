@@ -12,7 +12,7 @@ Designdokument: https://claude.ai/artifact/SmSz2Yij9ZH97A1pDM9sMU
 - En by med ringvej og kryds, huse og træer, og til højre et mudderområde med en bondegård og et bageri
 - Almindelig bilstyring: op = gas, ned = bremse/bak, venstre/højre drejer (rattet retter selv op)
 - Bilen kører langsommere på græs; huse og træer stopper den blødt
-- 4 faste personer, hver med sit eget hus, og 16 opgaver, der kommer i fast rækkefølge og starter forfra
+- 4 faste personer, hver med sit eget hus, og 21 opgaver, der kommer i fast rækkefølge og starter forfra
 - Fragt-opgaver: store ting (køleskab, sofa, kasse, tønde) skal fragtes på en trailer
 - Første gang vises piletasterne nederst på skærmen, indtil bilen har kørt et stykke
 - Mellemrum (eller Enter) tager opgaven. H dytter med hornet, M slår musikken til og fra
@@ -23,9 +23,10 @@ Designdokument: https://claude.ai/artifact/SmSz2Yij9ZH97A1pDM9sMU
 - Liv i byen (`src/systems/effects.js`): støv bag bilen, mudderstænk, sommerfugle, konfetti ved hver aflevering og stor fest, når alle opgaver er klaret
 - Malerværksted: når hjul og trailer er købt, kan bilen males rød, grøn, gul og blå igen for 2 hjerter (vises kun, når hun har råd)
 - Parkerede biler ved butikkerne
-- Hjerter, opgave, hjul, trailer og farve gemmes i browseren (`localStorage`, nøgle `koerespil-v1`)
+- Mørk skov syd for byen med en træhytte og en stråhytte. Uden forlygter stopper bilen ved skovkanten (en lygte blinker over den). Forlygterne koster 6 hjerter; så lyser en kegle foran bilen op i mørket, og der er ildfluer og lys ved hytterne
+- Hjerter, opgave, hjul, trailer, lygter og farve gemmes i browseren (`localStorage`, nøgle `koerespil-v1`)
 
-Ikke med endnu: navne på personerne, båd, lys.
+Ikke med endnu: navne på personerne, båd.
 
 ## Ny version
 

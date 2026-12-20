@@ -54,6 +54,8 @@ export default class BootScene extends Phaser.Scene {
     houses.add('farm', 0, 400, 112, 64, 112);
     houses.add('bakery', 0, 464, 176, 64, 64);
     houses.add('barrel', 0, 256, 232, 16, 24);
+    houses.add('hut_wood', 0, 2, 119, 44, 41);
+    houses.add('hut_straw', 0, 48, 127, 48, 33);
     houses.add('crate', 0, 304, 224, 16, 16);
     const nature = this.textures.get('nature');
     nature.add('tree_round', 0, 0, 0, 32, 32);
@@ -81,6 +83,13 @@ export default class BootScene extends Phaser.Scene {
         ctx.drawImage(f.source.image, f.cutX, f.cutY, 16, 16, 0, 0, 16, 16);
       });
     }
+    // Forlygterne: to gule lamper foran på bilen (samme størrelse og retning som bilen).
+    this.makeSmooth('headlamps_hd', 16, 16, (c) => {
+      c.fillStyle = '#fff2a0';
+      c.fillRect(4, 1, 2, 1);
+      c.fillRect(10, 1, 2, 1);
+    });
+    this.makeLightCone();
     this.makeSmooth('trailer_hd', 16, 16, (c) => {
       // Trailer set fra oven, trækstang opad.
       c.fillStyle = '#2e2a2a'; c.fillRect(7, 0, 2, 4);           // trækstang
@@ -150,7 +159,66 @@ export default class BootScene extends Phaser.Scene {
     tex.refresh();
   }
 
+  // Lyset fra forlygterne: en blød kegle fremad og et lille skær rundt om bilen.
+  // Den bruges til at viske mørket ud, så formen er hvid med blød kant. Peger mod højre.
+  makeLightCone() {
+    const W = 200;
+    const H = 140;
+    const tex = this.textures.createCanvas('light_cone', W, H);
+    const c = tex.getContext();
+    const cx = 40;
+    const cy = H / 2;
+    let g = c.createRadialGradient(cx, cy, 4, cx, cy, 38);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, W, H);
+    g = c.createRadialGradient(cx, cy, 10, cx, cy, W - cx);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.7, 'rgba(255,255,255,0.8)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = g;
+    c.beginPath();
+    c.moveTo(cx + 6, cy - 6);
+    c.lineTo(W, cy - 62);
+    c.lineTo(W, cy + 62);
+    c.lineTo(cx + 6, cy + 6);
+    c.closePath();
+    c.fill();
+    tex.refresh();
+
+    // Rundt lampeskær ved husene i skoven.
+    const glow = this.textures.createCanvas('glow', 96, 96);
+    const gc = glow.getContext();
+    const gg = gc.createRadialGradient(48, 48, 6, 48, 48, 48);
+    gg.addColorStop(0, 'rgba(255,255,255,0.9)');
+    gg.addColorStop(1, 'rgba(255,255,255,0)');
+    gc.fillStyle = gg;
+    gc.fillRect(0, 0, 96, 96);
+    glow.refresh();
+
+    // Blød overgang fra dag til skovens mørke.
+    const fade = this.textures.createCanvas('dark_fade', 4, 32);
+    const fc = fade.getContext();
+    const fg = fc.createLinearGradient(0, 0, 0, 32);
+    fg.addColorStop(0, 'rgba(10,15,36,0)');
+    fg.addColorStop(1, 'rgba(10,15,36,0.78)');
+    fc.fillStyle = fg;
+    fc.fillRect(0, 0, 4, 32);
+    fade.refresh();
+  }
+
   makeTextures() {
+    this.makePixelArt('lights_icon', 24, 20, (c) => {
+      // Lygte med lysstråler.
+      c.fillStyle = '#3a3a4a'; c.fillRect(1, 5, 10, 10);
+      c.fillStyle = '#8c8a86'; c.fillRect(2, 6, 8, 8);
+      c.fillStyle = '#fff2a0'; c.fillRect(6, 6, 5, 8);
+      c.fillStyle = '#ffd53d';
+      c.fillRect(13, 9, 9, 2);
+      c.fillRect(13, 4, 7, 2); c.fillRect(19, 2, 3, 2);
+      c.fillRect(13, 14, 7, 2); c.fillRect(19, 16, 3, 2);
+    });
     this.makePixelArt('cargo_fridge', 12, 18, (c) => {
       c.fillStyle = '#2f3440'; c.fillRect(0, 0, 12, 18);
       c.fillStyle = '#eef3f6'; c.fillRect(1, 1, 10, 16);
