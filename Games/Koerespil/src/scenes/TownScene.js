@@ -1,6 +1,6 @@
 import Car from '../objects/Car.js';
 import { PEOPLE, CAR_COLORS } from './BootScene.js';
-import { buildTown, isMudColumn, TILE, MAP_W, MAP_H } from '../systems/town.js';
+import { buildTown, isMudColumn, TILE, MAP_W, MAP_H, DARK_Y0 } from '../systems/town.js';
 import { loadSave, saveGame } from '../systems/save.js';
 import { initSfx, sfx } from '../systems/sfx.js';
 import { Effects } from '../systems/effects.js';
@@ -17,8 +17,9 @@ const HOMES = {
 export const UPGRADES = {
   wheels: { price: 3, icon: 'wheel_icon' },
   trailer: { price: 5, icon: 'trailer_icon' },
+  lights: { price: 6, icon: 'lights_icon' },
 };
-const UPGRADE_ORDER = ['wheels', 'trailer'];
+const UPGRADE_ORDER = ['wheels', 'trailer', 'lights'];
 // Når alt er købt, kan bilen males i en ny farve. Det giver hjerterne en ny mening.
 const PAINT_PRICE = 2;
 
@@ -51,6 +52,12 @@ const TASKS = [
   { who: 'cave_girl', from: 'caveHome', to: 'library' },
   { cargo: 'barrel', from: 'bakery', to: 'caveHome', needs: ['wheels', 'trailer'] },
   { who: 'cave_girl', from: 'library', to: 'caveHome' },
+  // Skoven (kræver forlygter).
+  { who: 'cave_girl', from: 'caveHome', to: 'den', needs: ['lights'] },
+  { who: 'boy', from: 'boyHome', to: 'cabin', needs: ['lights'] },
+  { who: 'cave_girl', from: 'den', to: 'caveHome', needs: ['lights'] },
+  { cargo: 'crate', from: 'shop', to: 'cabin', needs: ['trailer', 'lights'] },
+  { who: 'boy', from: 'cabin', to: 'boyHome', needs: ['lights'] },
 ];
 
 const STOP_RADIUS = 24; // hvor tæt bilen skal holde på ringens midte
@@ -79,6 +86,8 @@ export default class TownScene extends Phaser.Scene {
       this.car.bump();
     });
     this.mudCollider = this.physics.add.collider(this.car, town.mudWalls, () => this.hitMud());
+    this.darkCollider = this.physics.add.collider(this.car, town.darkWalls, () => this.hitDark());
+    this.makeDarkness();
     for (const u of UPGRADE_ORDER) if (this.save[u]) this.installUpgrade(u, false);
     this.car.setColor(this.save.color);
 
@@ -441,6 +450,10 @@ export default class TownScene extends Phaser.Scene {
       this.mudCollider.active = false;
     }
     if (name === 'trailer') this.car.setTrailer(true);
+    if (name === 'lights') {
+      this.car.setLights(true);
+      this.darkCollider.active = false;
+    }
     if (name === 'paint') this.car.setColor(this.save.color);
     if (!withShow) return;
     this.cameras.main.flash(250, 255, 255, 255);
@@ -478,6 +491,56 @@ export default class TownScene extends Phaser.Scene {
     for (const who of PEOPLE) this.time.delayedCall(300, () => this.cheer(who));
   }
 
+  // --- Skovens mørke ---
+
+  makeDarkness() {
+    const top = DARK_Y0 * TILE;
+    const w = MAP_W * TILE;
+    const h = MAP_H * TILE - top;
+    this.darkTop = top;
+    this.dark = this.add.renderTexture(0, top, w, h).setOrigin(0, 0).setDepth(4900);
+    this.add.image(0, top - 32, 'dark_fade').setOrigin(0, 0).setDisplaySize(w, 32).setDepth(4900);
+    this.cone = this.make.image({ key: 'light_cone', add: false }).setOrigin(40 / 200, 0.5);
+    this.glow = this.make.image({ key: 'glow', add: false });
+    // Ildfluer, der blinker i mørket.
+    for (let i = 0; i < 40; i++) {
+      const f = this.add.circle(Phaser.Math.Between(16, w - 16), Phaser.Math.Between(top + 16, top + h - 8), 1, 0xfff27a)
+        .setDepth(4950).setAlpha(0);
+      this.tweens.add({
+        targets: f, alpha: 1, duration: 600, yoyo: true, repeat: -1,
+        delay: Phaser.Math.Between(0, 4000), repeatDelay: Phaser.Math.Between(800, 3000),
+      });
+      this.tweens.add({ targets: f, x: f.x + Phaser.Math.Between(-20, 20), y: f.y + Phaser.Math.Between(-12, 12), duration: 3000, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    }
+  }
+
+  drawDarkness() {
+    const top = this.darkTop;
+    const cam = this.cameras.main.worldView;
+    if (cam.bottom < top) return; // mørket er ikke på skærmen
+    this.dark.clear();
+    this.dark.fill(0x0a0f24, 0.78);
+    // Lamper ved husene i skoven.
+    for (const name of ['cabin', 'den']) {
+      const d = this.places[name].door;
+      this.dark.erase(this.glow, d.x, d.y - top + 4);
+    }
+    if (this.car.hasLights) {
+      this.cone.setRotation(this.car.heading);
+      this.dark.erase(this.cone, this.car.x, this.car.y - top);
+    }
+  }
+
+  // Uden forlygter tør bilen ikke køre ind i mørket: den stopper, og en lygte blinker over den.
+  hitDark() {
+    this.car.bump();
+    if (this.time.now - (this.lastDarkHit || 0) < 800) return;
+    this.lastDarkHit = this.time.now;
+    sfx.no();
+    const icon = this.add.image(this.car.x, this.car.y - 22, 'lights_icon').setDepth(6000);
+    this.tweens.add({ targets: icon, y: icon.y - 8, alpha: 0, delay: 500, duration: 500, onComplete: () => icon.destroy() });
+  }
+
   honk() {
     sfx.horn();
     this.car.honk();
@@ -503,6 +566,7 @@ export default class TownScene extends Phaser.Scene {
     this.car.update(dt, this.groundAt(this.car.x, this.car.y));
     this.checkGarage();
     sfx.engine(this.car.speed);
+    this.drawDarkness();
     this.fx.trail(this.car, this.groundAt(this.car.x, this.car.y));
     if (this.needsDriveHint) {
       this.drivenSinceStart += Math.abs(this.car.speed) * dt;

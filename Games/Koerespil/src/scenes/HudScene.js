@@ -4,7 +4,7 @@
 import { PLACES } from '../systems/town.js';
 import { CARGO } from './TownScene.js';
 
-const MAX_PRICE = 5;
+const MAX_PRICE = 6;
 
 const PANEL_W = 150;
 const PANEL_H = 58;
@@ -50,9 +50,9 @@ export default class HudScene extends Phaser.Scene {
     this.shop = this.add.container(w / 2, shopY);
     const sbg = this.add.graphics();
     sbg.fillStyle(0x283048, 0.92);
-    sbg.fillRoundedRect(-80, -40, 160, 80, 10);
+    sbg.fillRoundedRect(-90, -40, 180, 80, 10);
     sbg.lineStyle(3, 0xffffff, 1);
-    sbg.strokeRoundedRect(-80, -40, 160, 80, 10);
+    sbg.strokeRoundedRect(-90, -40, 180, 80, 10);
     this.shopIcon = this.add.image(0, -12, 'wheel_icon').setScale(1.5);
     this.shopSpin = this.tweens.add({ targets: this.shopIcon, angle: 360, duration: 2000, repeat: -1 });
     this.priceHearts = [];
@@ -115,7 +115,7 @@ export default class HudScene extends Phaser.Scene {
     // Kun hjulet drejer rundt.
     if (icon === 'wheel_icon') this.shopSpin.resume(); else this.shopSpin.pause();
     this.priceHearts.forEach((h, i) => {
-      h.setVisible(i < price).setX((i - (price - 1) / 2) * 26).setScale(1.4);
+      h.setVisible(i < price).setX((i - (price - 1) / 2) * 25).setScale(1.4);
       if (i < hearts) h.clearTint().setAlpha(1); else h.setTint(0x555555).setAlpha(0.6);
     });
     this.shop.setVisible(true).setScale(0);
