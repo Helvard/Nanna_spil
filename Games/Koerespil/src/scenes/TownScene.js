@@ -1,4 +1,4 @@
-import Car from '../objects/Car.js';
+import Car, { CAR_SCALE } from '../objects/Car.js';
 import { PEOPLE, CAR_COLORS } from './BootScene.js';
 import { PLACES, HOME_DECOS } from '../systems/town.js';
 import { buildTown, isMudColumn, TILE, MAP_W, MAP_H, DARK_Y0 } from '../systems/town.js';
@@ -90,7 +90,7 @@ export default class TownScene extends Phaser.Scene {
       if (hard) {
         sfx.bump();
         // Bilen klemmes lidt sammen, som en blød legetøjsbil.
-        const s = 2 / 8;
+        const s = CAR_SCALE;
         this.tweens.add({ targets: this.car, scaleX: s * 1.15, scaleY: s * 0.85, duration: 80, yoyo: true, onComplete: () => this.car.setScale(s) });
       }
       if (wall.tree) this.critters.shakeTree(wall.tree);

@@ -10,6 +10,7 @@ Designdokument: https://claude.ai/artifact/SmSz2Yij9ZH97A1pDM9sMU
 ## Status
 
 - En by med ringvej og kryds, huse og træer, og til højre et mudderområde med en bondegård og et bageri
+- Bilen er en rund, blå familiebil tegnet pixel for pixel (`src/systems/carArt.js`), så den kan males i fire farver og få terrænhjul
 - Almindelig bilstyring: op = gas, ned = bremse/bak, venstre/højre drejer (rattet retter selv op)
 - Bilen kører langsommere på græs; huse og træer stopper den blødt
 - 4 faste personer, hver med sit eget hus, og 21 opgaver, der kommer i fast rækkefølge og starter forfra
@@ -22,7 +23,7 @@ Designdokument: https://claude.ai/artifact/SmSz2Yij9ZH97A1pDM9sMU
 - Traileren købes i garagen for 5 hjerter, når den første fragt-opgave dukker op. Den hænger bag bilen og svinger med i sving
 - Liv i byen (`src/systems/effects.js`): støv bag bilen, mudderstænk, sommerfugle, konfetti ved hver aflevering og stor fest, når alle opgaver er klaret
 - Malerværksted: når hjul og trailer er købt, kan bilen males rød, grøn, gul og blå igen for 2 hjerter (vises kun, når hun har råd)
-- Parkerede biler ved butikkerne
+- Parkerede biler ved butikkerne (samme bil som hendes, i lilla, hvid og orange)
 - Mørk skov syd for byen med en træhytte og en stråhytte. Uden forlygter stopper bilen ved skovkanten (en lygte blinker over den). Forlygterne koster 6 hjerter; så lyser en kegle foran bilen op i mørket, og der er ildfluer og lys ved hytterne
 - Levende by: den, der venter, vinker og har en tankeboble med billedet af stedet, de vil hen. Glade hjerter ved aflevering. Høns ved gården løber kaglende væk fra bilen, fugle på vejen letter, og træer rasler og taber blade, når bilen kører ind i dem. Fuglekvidder i byen og græshopper i skoven (`src/systems/critters.js`)
 - Hendes eget hus (med et hjerte over taget) ved den øverste vej. Holder hun stille foran det og har 2 hjerter, kan hun købe næste pynt: solsikker, kirsebærtræ, hjerteblomster, orange træ, bærbuske, flag og margueritter
@@ -51,5 +52,5 @@ Pi'en blive ved med at køre den gamle kode. En ny kodefil skal også skrives p�
 | Del | Kilde | Licens |
 | --- | --- | --- |
 | Fliser, huse, træer, figurer, ansigter, hjerte | [Ninja Adventure](https://pixel-boy.itch.io/ninja-adventure-asset-pack) af Pixel-boy | CC0 |
-| Bilen i fire farver og de parkerede biler | Mini Pixel Pack 2 af GrafxKid | CC0 |
+| Bilen (hendes egen og de parkerede) | Tegnet pixel for pixel i koden (src/systems/carArt.js) | Egen |
 | Musik (`music.ogg`) | Ninja Adventure af Pixel-boy (samme som Regnespil) | CC0 |

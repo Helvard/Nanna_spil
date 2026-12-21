@@ -73,11 +73,11 @@ const PROPS = [
   { key: 'crate', x: 52 * TILE + 4, y: 14 * TILE - 2 },
 ];
 
-// Parkerede biler ved butikkerne (frame i npc_cars: række = farve, kolonne = retning ned/højre/op/venstre).
+// Parkerede biler ved butikkerne (samme slags bil som hendes, i andre farver; vinkel 0 = fronten opad).
 const PARKED = [
-  { x: 38 * TILE + 8, y: 23 * TILE - 2, frame: 0 },
-  { x: 10 * TILE, y: 23 * TILE - 2, frame: 8 },
-  { x: 35 * TILE, y: 3 * TILE + 6, frame: 14 },
+  { x: 38 * TILE + 8, y: 23 * TILE - 2, color: 'purple', angle: 180 },
+  { x: 10 * TILE, y: 23 * TILE - 2, color: 'white', angle: 180 },
+  { x: 35 * TILE, y: 3 * TILE + 6, color: 'orange', angle: 0 },
 ];
 
 // Flise-indeks i tileset_floor (22 kolonner): jordvej på græs, til autotiling.
@@ -191,8 +191,10 @@ export function buildTown(scene) {
   }
 
   for (const c of PARKED) {
-    scene.add.image(c.x, c.y, 'npc_cars', c.frame).setScale(2).setOrigin(0.5, 0.5).setDepth(c.y + 8);
-    addWall(c.x, c.y, 20, 20);
+    const key = `parked_${c.color}`;
+    scene.add.image(c.x + 2, c.y + 2, key).setScale(1 / 8).setAngle(c.angle).setTint(0x000000).setAlpha(0.35).setDepth(c.y + 7);
+    scene.add.image(c.x, c.y, key).setScale(1 / 8).setAngle(c.angle).setDepth(c.y + 8);
+    addWall(c.x, c.y, 22, 30);
   }
 
   for (const p of PROPS) {

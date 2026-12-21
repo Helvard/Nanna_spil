@@ -1,6 +1,6 @@
 // Bilen hun styrer. Almindelig bilstyring: op = gas, ned = bremse/bak, venstre/højre drejer.
 // Rattet drejer gradvist og retter selv op, når tasten slippes, ligesom forhjulene på en rigtig bil.
-// Tegningen drejer frit med bilen (se makeSmoothCar i BootScene), så den aldrig peger skævt.
+// Tegningen drejer frit med bilen (se carArt.js og makeCarTexture i BootScene), så den aldrig peger skævt.
 
 const ACCEL = 150;        // px/s² når hun giver gas
 const BRAKE = 280;        // px/s² når hun bremser
@@ -12,18 +12,20 @@ const MAX_REVERSE = 40;
 const TURN = 2.8;         // radianer/s ved fuld fart
 const WHEEL_IN = 6;       // pr. sekund: så hurtigt rattet drejes helt ud (1/6 s)
 const WHEEL_OUT = 10;     // pr. sekund: så hurtigt rattet retter op, når tasten slippes
-const HD = 8;             // car_hd er tegnet 8 gange større end originalen
+const HD = 8;             // car_hd er tegnet 8 gange større end pixeltegningen
+export const CAR_SCALE = 1 / HD; // bilen vises i sin egen pixelstørrelse (24 x 34)
 
 export default class Car extends Phaser.Physics.Arcade.Sprite {
   constructor(scene, x, y, angle = 0) {
     super(scene, x, y, 'car_hd_blue');
     scene.add.existing(this);
     scene.physics.add.existing(this);
-    this.setScale(2 / HD);
+    this.setScale(CAR_SCALE);
     // Rund krop, så den opfører sig ens i alle retninger (radius 10 px i verden).
-    this.body.setCircle(5 * HD, 3 * HD, 3 * HD);
+    // Cirklen er 10 px i verden og ligger midt i tegningen (192 x 272 i teksturen).
+    this.body.setCircle(10 * HD, 2 * HD, 7 * HD);
     // Skygge: samme form, mørk og halvgennemsigtig, lidt forskudt mod højre-ned.
-    this.shadow = scene.add.image(x, y, 'car_hd_blue').setScale(2 / HD).setTint(0x000000).setAlpha(0.35);
+    this.shadow = scene.add.image(x, y, 'car_hd_blue').setScale(CAR_SCALE).setTint(0x000000).setAlpha(0.35);
     this.setCollideWorldBounds(true);
 
     this.heading = angle;   // radianer, 0 = mod højre
@@ -135,8 +137,8 @@ export default class Car extends Phaser.Physics.Arcade.Sprite {
     const cargo = s.add.image(0, 0, 'cargo_fridge').setVisible(false);
     this.trailer = {
       img, shadow, cargo,
-      x: this.x - Math.cos(this.heading) * 20,
-      y: this.y - Math.sin(this.heading) * 20,
+      x: this.x - Math.cos(this.heading) * 26,
+      y: this.y - Math.sin(this.heading) * 26,
       angle: this.heading,
     };
     this.updateTrailer();
@@ -145,8 +147,8 @@ export default class Car extends Phaser.Physics.Arcade.Sprite {
   updateTrailer() {
     const t = this.trailer;
     if (!t) return;
-    const hx = this.x - Math.cos(this.heading) * 12;
-    const hy = this.y - Math.sin(this.heading) * 12;
+    const hx = this.x - Math.cos(this.heading) * 16;
+    const hy = this.y - Math.sin(this.heading) * 16;
     let dx = t.x - hx;
     let dy = t.y - hy;
     const d = Math.hypot(dx, dy) || 1;
@@ -177,7 +179,7 @@ export default class Car extends Phaser.Physics.Arcade.Sprite {
   setLights(on) {
     if (!on || this.lamps) return;
     this.hasLights = true;
-    this.lamps = this.scene.add.image(this.x, this.y, 'headlamps_hd').setScale(2 / HD);
+    this.lamps = this.scene.add.image(this.x, this.y, 'headlamps_hd').setScale(CAR_SCALE);
     this.updateFrame();
   }
 

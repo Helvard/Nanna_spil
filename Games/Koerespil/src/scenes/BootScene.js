@@ -4,6 +4,8 @@
 const A = (file) => `assets/${file}?v=${window.KORESPIL_VERSION || 0}`;
 
 // Bilens farver, i den rækkefølge malerværkstedet tilbyder dem.
+import { drawCar, drawHeadlamps, CAR_PALETTES, PARKED_PALETTES, CAR_W, CAR_H } from '../systems/carArt.js';
+
 export const CAR_COLORS = ['blue', 'red', 'green', 'yellow'];
 
 export const PEOPLE = ['boy', 'princess', 'green_man', 'cave_girl'];
@@ -23,8 +25,6 @@ export default class BootScene extends Phaser.Scene {
     this.load.spritesheet('floor', A('tileset_floor.png'), { frameWidth: 16, frameHeight: 16 });
     this.load.image('houses', A('tileset_house.png'));
     this.load.image('nature', A('tileset_nature.png'));
-    for (const c of CAR_COLORS) this.load.spritesheet(`car_${c}`, A(`car_${c}.png`), { frameWidth: 16, frameHeight: 16 });
-    this.load.spritesheet('npc_cars', A('npc_cars.png'), { frameWidth: 16, frameHeight: 16 });
     for (const name of PEOPLE) {
       this.load.spritesheet(`char_${name}`, A(`char_${name}.png`), { frameWidth: 16, frameHeight: 16 });
       this.load.image(`face_${name}`, A(`face_${name}.png`));
@@ -84,20 +84,16 @@ export default class BootScene extends Phaser.Scene {
 
     this.makeTextures();
     for (const c of CAR_COLORS) {
-      this.makeSmoothCar(`car_hd_${c}`, false, `car_${c}`);
-      this.makeSmoothCar(`car_hd_wheels_${c}`, true, `car_${c}`);
+      this.makeCarTexture(`car_hd_${c}`, c, false);
+      this.makeCarTexture(`car_hd_wheels_${c}`, c, true);
       // Lille ikon af bilen til garageskærmen (malerværkstedet).
-      this.makePixelArt(`car_icon_${c}`, 16, 16, (ctx) => {
-        const f = this.textures.getFrame(`car_${c}`, 0);
-        ctx.drawImage(f.source.image, f.cutX, f.cutY, 16, 16, 0, 0, 16, 16);
-      });
+      this.makePixelArt(`car_icon_${c}`, CAR_W, CAR_H, (ctx) => drawCar(ctx, CAR_PALETTES[c], false));
+    }
+    for (const [name, pal] of Object.entries(PARKED_PALETTES)) {
+      this.makeSmooth(`parked_${name}`, CAR_W, CAR_H, (c) => drawCar(c, pal, false));
     }
     // Forlygterne: to gule lamper foran på bilen (samme størrelse og retning som bilen).
-    this.makeSmooth('headlamps_hd', 16, 16, (c) => {
-      c.fillStyle = '#fff2a0';
-      c.fillRect(4, 1, 2, 1);
-      c.fillRect(10, 1, 2, 1);
-    });
+    this.makeSmooth('headlamps_hd', CAR_W, CAR_H, drawHeadlamps);
     this.makeLightCone();
     this.makeSmooth('trailer_hd', 16, 16, (c) => {
       // Trailer set fra oven, trækstang opad.
@@ -110,40 +106,10 @@ export default class BootScene extends Phaser.Scene {
     this.scene.start('Town');
   }
 
-  // Bilen drejer frit, så den tegnes fra den lige opadvendte tegning, forstørret 8 gange
-  // med skarpe pixels og derefter vist med blød filtrering. Så bliver den ikke takket på skrå.
-  // Den indbyggede skygge (næsten sort) fjernes; skyggen tegnes separat under bilen.
-  // Med `bigWheels` får bilen store terrænhjul, der stikker ud til siderne.
-  makeSmoothCar(key, bigWheels, srcKey) {
-    const S = 8;
-    const src = this.textures.getFrame(srcKey, 0);
-    const img = src.source.image;
-    const tmp = document.createElement('canvas');
-    tmp.width = 16;
-    tmp.height = 16;
-    const tctx = tmp.getContext('2d');
-    tctx.drawImage(img, src.cutX, src.cutY, 16, 16, 0, 0, 16, 16);
-    const data = tctx.getImageData(0, 0, 16, 16);
-    const p = data.data;
-    for (let i = 0; i < p.length; i += 4) {
-      if (p[i] < 30 && p[i + 1] < 30 && p[i + 2] < 30) p[i + 3] = 0;
-    }
-    tctx.putImageData(data, 0, 0);
-    if (bigWheels) {
-      for (const [x, y] of [[2, 3], [12, 3], [2, 10], [12, 10]]) {
-        tctx.fillStyle = '#2e2a2a';
-        tctx.fillRect(x, y, 2, 4);
-        tctx.fillStyle = '#8c8a86';
-        tctx.fillRect(x + (x < 8 ? 0 : 1), y + 1, 1, 2);
-      }
-    }
-
-    const tex = this.textures.createCanvas(key, 16 * S, 16 * S);
-    const ctx = tex.getContext();
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(tmp, 0, 0, 16 * S, 16 * S);
-    tex.refresh();
-    tex.setFilter(Phaser.Textures.FilterMode.LINEAR);
+  // Bilen drejer frit, så den tegnes i små pixels (se carArt.js), forstørres 8 gange med skarpe
+  // pixels og vises derefter med blød filtrering. Så bliver den ikke takket på skrå.
+  makeCarTexture(key, color, bigWheels) {
+    this.makeSmooth(key, CAR_W, CAR_H, (c) => drawCar(c, CAR_PALETTES[color], bigWheels));
   }
 
   // Tegner en lille figur på et 1x-lærred og forstørrer den 8 gange, ligesom bilen.
