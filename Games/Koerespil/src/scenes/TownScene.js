@@ -1,6 +1,7 @@
 import Car, { CAR_SCALE } from '../objects/Car.js';
 import { PEOPLE, CAR_COLORS } from './BootScene.js';
-import { PLACES, HOME_DECOS } from '../systems/town.js';
+import { HOME_DECOS, SIGNS } from '../systems/town.js';
+import { ITEMS } from '../systems/purposeArt.js';
 import { buildTown, isMudColumn, TILE, MAP_W, MAP_H, DARK_Y0 } from '../systems/town.js';
 import { loadSave, saveGame } from '../systems/save.js';
 import { initSfx, sfx } from '../systems/sfx.js';
@@ -34,35 +35,37 @@ export const CARGO = {
 };
 
 // Opgaverne kommer i denne rækkefølge og starter forfra efter den sidste.
-// Hver person kører ud og hjem igen, så alle står derhjemme, når listen starter forfra.
+// Hver opgave er sin egen lille historie: en person kører hjemmefra hen efter noget
+// (det står på skiltet ved målet: is i iskiosken, bog på biblioteket ...), eller en stor ting
+// fragtes hen til den, der skal have den. Bagefter går personen selv hjem igen.
 // `who` = en person, der skal køres. `cargo` = en stor ting, der skal fragtes på traileren.
 // `needs` = opgraderinger, opgaven kræver (mudder kræver hjul, store ting kræver trailer).
 const TASKS = [
-  { who: 'boy', from: 'boyHome', to: 'shop' },
-  { who: 'princess', from: 'princessHome', to: 'cafe' },
-  { who: 'boy', from: 'shop', to: 'boyHome' },
-  { who: 'green_man', from: 'greenHome', to: 'farm', needs: ['wheels'] },
-  { who: 'princess', from: 'cafe', to: 'princessHome' },
-  { who: 'cave_girl', from: 'caveHome', to: 'bakery', needs: ['wheels'] },
-  { who: 'green_man', from: 'farm', to: 'greenHome', needs: ['wheels'] },
-  { who: 'cave_girl', from: 'bakery', to: 'caveHome', needs: ['wheels'] },
+  { who: 'boy', to: 'kiosk' },
+  { who: 'princess', to: 'cafe' },
+  { who: 'cave_girl', to: 'library' },
+  { who: 'green_man', to: 'kiosk' },
+  { who: 'green_man', to: 'farm', needs: ['wheels'] },
+  { who: 'cave_girl', to: 'bakery', needs: ['wheels'] },
+  { who: 'boy', to: 'library' },
   { cargo: 'fridge', from: 'shop', to: 'princessHome', needs: ['trailer'] },
-  { who: 'boy', from: 'boyHome', to: 'library' },
+  { who: 'princess', to: 'kiosk' },
   { cargo: 'crate', from: 'farm', to: 'cafe', needs: ['wheels', 'trailer'] },
-  { who: 'boy', from: 'library', to: 'boyHome' },
+  { who: 'boy', to: 'bakery', needs: ['wheels'] },
   { cargo: 'sofa', from: 'shop', to: 'greenHome', needs: ['trailer'] },
-  { who: 'cave_girl', from: 'caveHome', to: 'library' },
-  { cargo: 'barrel', from: 'bakery', to: 'caveHome', needs: ['wheels', 'trailer'] },
-  { who: 'cave_girl', from: 'library', to: 'caveHome' },
+  { who: 'cave_girl', to: 'cafe' },
+  { cargo: 'barrel', from: 'farm', to: 'bakery', needs: ['wheels', 'trailer'] },
+  { who: 'princess', to: 'farm', needs: ['wheels'] },
   // Skoven (kræver forlygter).
-  { who: 'cave_girl', from: 'caveHome', to: 'den', needs: ['lights'] },
-  { who: 'boy', from: 'boyHome', to: 'cabin', needs: ['lights'] },
-  { who: 'cave_girl', from: 'den', to: 'caveHome', needs: ['lights'] },
+  { who: 'cave_girl', to: 'den', needs: ['lights'] },
+  { who: 'boy', to: 'cabin', needs: ['lights'] },
   { cargo: 'crate', from: 'shop', to: 'cabin', needs: ['trailer', 'lights'] },
-  { who: 'boy', from: 'cabin', to: 'boyHome', needs: ['lights'] },
+  { who: 'green_man', to: 'cabin', needs: ['lights'] },
+  { who: 'princess', to: 'den', needs: ['lights'] },
 ];
+// En person starter altid hjemme.
+for (const t of TASKS) if (t.who) t.from = HOMES[t.who];
 
-const PLACES_KEYS = Object.fromEntries(Object.entries(PLACES).map(([k, v]) => [k, v.key]));
 const STOP_RADIUS = 24;
 const DECO_PRICE = 2; // hvor tæt bilen skal holde på ringens midte
 
@@ -139,16 +142,21 @@ export default class TownScene extends Phaser.Scene {
 
     this.taskIndex = this.save.taskIndex % TASKS.length;
 
-    // Personerne står ved deres dør, eller dér hvor den sidste tur endte.
+    // Personerne står ved deres dør derhjemme.
     this.people = {};
-    const where = { ...HOMES };
-    for (let i = 0; i < this.taskIndex; i++) if (TASKS[i].who) where[TASKS[i].who] = TASKS[i].to;
     for (const who of PEOPLE) {
       const sprite = this.add.sprite(0, 0, `char_${who}`, 0).setOrigin(0.5, 1);
       const shadow = this.add.image(0, 0, 'shadow').setAlpha(0.6);
       this.people[who] = { sprite, shadow };
-      this.placePerson(who, where[who]);
+      this.placePerson(who, HOMES[who]);
     }
+    // Den ting, personen kommer ud med ved målet (is, bog ...).
+    this.heldItem = this.add.image(0, 0, 'item_ice').setVisible(false);
+    // Bjørneungen ved hulen vipper lidt, og en fisk springer i søen en gang imellem.
+    this.bear = town.bear;
+    this.tweens.add({ targets: this.bear, angle: { from: -6, to: 6 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    this.pond = town.pond;
+    this.time.addEvent({ delay: 3500, loop: true, callback: () => this.fishJump() });
     // Den store ting, der venter ved døren på en fragt-opgave.
     this.cargoItem = this.add.image(0, 0, 'cargo_fridge').setOrigin(0.5, 1).setVisible(false);
 
@@ -267,9 +275,7 @@ export default class TownScene extends Phaser.Scene {
   // Den, der venter, får en tankeboble med billedet af stedet, de gerne vil hen, og vinker.
   showWish(task) {
     const target = task.cargo ? this.cargoItem : this.people[task.who].sprite;
-    const place = PLACES_KEYS[task.to];
-    const pic = this.add.image(0, -2, 'houses', place);
-    pic.setScale(Math.min(14 / pic.width, 13 / pic.height));
+    const pic = this.add.image(0, -2, `sign_${task.to}`).setScale(0.4);
     const bubble = this.add.image(0, 0, 'bubble').setScale(1.1);
     this.wish = this.add.container(target.x, target.y - target.displayHeight - 14, [bubble, pic]).setDepth(5200).setScale(0);
     this.tweens.add({ targets: this.wish, scale: 1, duration: 300, ease: 'Back.Out' });
@@ -355,6 +361,7 @@ export default class TownScene extends Phaser.Scene {
       this.tweens.add({ targets: this.cargoItem, scaleY: 1.2, duration: 250, yoyo: true });
       return;
     }
+    // Personen går hen til bilen og hopper ind i en lille bue.
     const { who } = this.task;
     const { sprite, shadow } = this.people[who];
     shadow.setVisible(false);
@@ -362,24 +369,71 @@ export default class TownScene extends Phaser.Scene {
     this.tweens.add({
       targets: sprite,
       x: this.car.x,
-      y: this.car.y + 4,
-      duration: 500,
+      y: this.car.y + 6,
+      duration: 450,
       onComplete: () => {
         sprite.anims.stop();
+        sprite.setFrame(0).setDepth(this.car.y + 20);
+        sfx.hop();
+        this.tweens.add({ targets: sprite, y: this.car.y - 12, duration: 180, ease: 'Quad.Out' });
         this.tweens.add({
           targets: sprite,
-          scale: 0,
+          y: this.car.y,
+          scale: 0.3,
           alpha: 0,
+          delay: 180,
           duration: 200,
+          ease: 'Quad.In',
           onComplete: () => {
             sprite.setVisible(false);
-            this.car.showPassenger(who);
+            this.tweens.add({ targets: this.car, scaleY: CAR_SCALE * 0.88, duration: 80, yoyo: true, onComplete: () => this.car.setScale(CAR_SCALE) });
             sfx.pickup();
-            this.afterPickup();
+            this.revealPurpose(who);
           },
         });
       },
     });
+  }
+
+  // Det, opgaven går ud på: tingen ved målet (is, bog ...) eller ansigtet på den, der skal have fragten.
+  itemFor(task) {
+    return ITEMS[SIGNS[task.to]] ? SIGNS[task.to] : null;
+  }
+
+  // Inde i bilen viser personen, hvad de skal: en stor tankeboble med tingen popper op over bilen
+  // og flyver ned i passager-boblen, hvor den bliver hele turen.
+  revealPurpose(who) {
+    const item = this.itemFor(this.task);
+    const x = this.car.x;
+    const y = this.car.y - 40;
+    const bubble = this.add.image(0, 0, 'bubble').setScale(1.4);
+    const pic = this.add.image(0, -3, `item_${item}`).setScale(1.2);
+    const big = this.add.container(x, y, [bubble, pic]).setDepth(6000).setScale(0);
+    sfx.offer();
+    this.tweens.add({ targets: big, scale: 1, duration: 350, ease: 'Back.Out' });
+    this.tweens.add({ targets: pic, angle: { from: -10, to: 10 }, duration: 200, yoyo: true, repeat: 2, delay: 350 });
+    this.time.delayedCall(1300, () => {
+      const p = this.car.passengerItemPos();
+      this.tweens.add({
+        targets: big,
+        x: p.x,
+        y: p.y,
+        scale: 0.5,
+        duration: 350,
+        ease: 'Quad.In',
+        onComplete: () => {
+          big.destroy();
+          this.car.showPassenger(who, `item_${item}`);
+          this.afterPickup();
+        },
+      });
+    });
+  }
+
+  fishJump() {
+    const p = this.pond;
+    const fish = this.add.image(p.x + Phaser.Math.Between(-14, 14), p.y + 4, 'item_fish').setScale(0.6).setDepth(-3);
+    this.tweens.add({ targets: fish, y: p.y - 10, angle: -60, duration: 350, ease: 'Quad.Out', yoyo: true, onComplete: () => fish.destroy() });
   }
 
   dropOff() {
@@ -403,13 +457,16 @@ export default class TownScene extends Phaser.Scene {
         ease: 'Quad.InOut',
         onComplete: () => {
           this.tweens.add({ targets: this.cargoItem, alpha: 0, scale: 0.5, duration: 300, onComplete: () => this.cargoItem.setVisible(false) });
+          this.cargoArrived(to);
           this.giveHeart();
         },
       });
       return;
     }
+    // Personen går ind, kommer ud med tingen og bruger den. Så går de hjem igen.
     this.car.showPassenger(null);
-    const { sprite } = this.people[who];
+    const item = this.itemFor(this.task);
+    const { sprite, shadow } = this.people[who];
     sprite.setPosition(this.car.x, this.car.y + 4).setVisible(true).setScale(1).setAlpha(1).setDepth(this.car.y + 10);
     sprite.anims.play(`walk-${who}-up`, true);
     this.tweens.add({
@@ -418,10 +475,97 @@ export default class TownScene extends Phaser.Scene {
       y: door.y - 2,
       duration: 600,
       onComplete: () => {
-        this.placePerson(who, to);
-        this.cheer(who);
-        this.happyHearts(door.x, door.y - 20);
-        this.giveHeart();
+        sprite.anims.stop();
+        this.tweens.add({ targets: sprite, alpha: 0, duration: 200 });
+        this.shakeSign(to);
+        this.time.delayedCall(900, () => {
+          // De kommer ud og stiller sig ved siden af døren, så bilen ikke skjuler dem.
+          const sx = door.x - 18;
+          sprite.setTexture(`char_${who}`, 0).setPosition(sx, door.y + 2).setDepth(door.y + 2);
+          shadow.setPosition(sx, door.y + 1).setVisible(true).setDepth(door.y + 1);
+          this.tweens.add({ targets: sprite, alpha: 1, duration: 200 });
+          this.useItem(who, item, () => {
+            this.cheer(who);
+            this.happyHearts(sprite.x, door.y - 20);
+            this.giveHeart();
+            this.time.delayedCall(1400, () => this.goHome(who));
+          });
+        });
+      },
+    });
+  }
+
+  // Skiltet hopper, når nogen går ind (eller en ting kommer frem).
+  shakeSign(place) {
+    const { sign, img } = this.places[place];
+    if (sign) this.tweens.add({ targets: sign, scale: 0.65, duration: 120, yoyo: true, repeat: 1 });
+    else this.tweens.add({ targets: img, scaleY: 1.06, duration: 120, yoyo: true, repeat: 1 });
+  }
+
+  // Personen holder tingen over hovedet og spiser den i tre bidder eller holder den stolt op.
+  useItem(who, item, done) {
+    const { sprite } = this.people[who];
+    const held = this.heldItem;
+    const hx = sprite.x;
+    const hy = sprite.y - 20;
+    held.setTexture(`item_${item}`).setPosition(hx, hy).setScale(0).setAngle(0).setAlpha(1).setVisible(true).setDepth(sprite.depth + 1);
+    this.tweens.add({ targets: held, scale: 1, y: hy - 4, duration: 300, ease: 'Back.Out' });
+    if (ITEMS[item].act === 'eat') {
+      for (let i = 1; i <= 3; i++) {
+        this.time.delayedCall(350 + i * 450, () => {
+          sfx.bite();
+          held.setScale(1 - i * 0.28);
+          this.tweens.add({ targets: sprite, y: sprite.y - 2, duration: 80, yoyo: true });
+          for (let k = 0; k < 3; k++) {
+            const crumb = this.add.rectangle(hx + Phaser.Math.Between(-5, 5), hy, 1.5, 1.5, 0xf4e6c8).setDepth(held.depth);
+            this.tweens.add({ targets: crumb, y: crumb.y + Phaser.Math.Between(8, 16), x: crumb.x + Phaser.Math.Between(-6, 6), alpha: 0, duration: 400, onComplete: () => crumb.destroy() });
+          }
+        });
+      }
+      this.time.delayedCall(350 + 3 * 450 + 200, () => { held.setVisible(false); done(); });
+    } else {
+      this.time.delayedCall(350, () => {
+        sfx.heart();
+        this.tweens.add({ targets: held, angle: { from: -15, to: 15 }, y: hy - 8, duration: 220, yoyo: true, repeat: 2 });
+        this.fx.confetti(hx, hy - 6, 8);
+        if (item === 'honey') this.tweens.add({ targets: this.bear, y: this.bear.y - 6, duration: 140, yoyo: true, repeat: 3 });
+      });
+      this.time.delayedCall(1800, () => {
+        this.tweens.add({ targets: held, scale: 0, duration: 200, onComplete: () => held.setVisible(false) });
+        done();
+      });
+    }
+  }
+
+  // Når fragten er kommet frem: i et hjem hopper den, der bor dér; ellers popper skiltets ting op.
+  cargoArrived(place) {
+    const owner = Object.keys(HOMES).find((w) => HOMES[w] === place);
+    const door = this.places[place].door;
+    if (owner) {
+      this.cheer(owner);
+      this.happyHearts(door.x, door.y - 20);
+      return;
+    }
+    this.shakeSign(place);
+    const item = SIGNS[place];
+    if (!ITEMS[item]) return;
+    const pop = this.add.image(door.x, door.y - 8, `item_${item}`).setDepth(6000).setScale(0);
+    this.tweens.add({ targets: pop, scale: 1.4, y: door.y - 30, duration: 500, ease: 'Back.Out' });
+    this.tweens.add({ targets: pop, alpha: 0, delay: 1400, duration: 300, onComplete: () => pop.destroy() });
+  }
+
+  // Personen går ind ad døren og står derhjemme igen bagefter.
+  goHome(who) {
+    const { sprite, shadow } = this.people[who];
+    this.tweens.add({
+      targets: [sprite, shadow],
+      alpha: 0,
+      duration: 300,
+      onComplete: () => {
+        shadow.setAlpha(0.6);
+        this.placePerson(who, HOMES[who]);
+        sprite.setAlpha(0);
+        this.tweens.add({ targets: sprite, alpha: 1, duration: 300 });
       },
     });
   }

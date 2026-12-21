@@ -34,14 +34,33 @@ export const PLACES = {
   greenHome: { key: 'house_orange2', tx: 36, ty: 14 },
   caveHome: { key: 'house_red', tx: 9, ty: 4 },
   shop: { key: 'shop_blue', tx: 33, ty: 24 },
+  kiosk: { tex: 'kiosk', tx: 26, ty: 24, noSign: true }, // den store is på taget er skiltet
   cafe: { key: 'shop_green', tx: 12, ty: 24 },
   library: { key: 'house_orange', tx: 30, ty: 4 },
   garage: { key: 'garage', tx: 17, ty: 24 },
   farm: { key: 'farm', tx: 53, ty: 14 },
-  bakery: { key: 'bakery', tx: 54, ty: 24 },
+  bakery: { key: 'bakery', tx: 54, ty: 24, signX: 16, signY: -24 },
   cabin: { key: 'hut_wood', tx: 12, ty: 38 },
   myHome: { key: 'house_tan', tx: 18, ty: 4 },
   den: { key: 'hut_straw', tx: 33, ty: 38 },
+};
+
+// Skiltet på hver bygning: tingen, man kan få dér (se ITEMS i purposeArt.js),
+// eller ansigtet på den, der bor i huset. Boblerne og opgaveskærmen viser det samme skilt,
+// så hun kan finde vej ved at matche billeder.
+export const SIGNS = {
+  kiosk: 'ice',
+  cafe: 'cake',
+  library: 'book',
+  bakery: 'bread',
+  farm: 'carrot',
+  cabin: 'fish',
+  den: 'honey',
+  shop: 'box',
+  boyHome: 'face_boy',
+  princessHome: 'face_princess',
+  greenHome: 'face_green_man',
+  caveHome: 'face_cave_girl',
 };
 
 // Træer (flise-position for træets fod).
@@ -158,12 +177,31 @@ export function buildTown(scene) {
   for (const [name, p] of Object.entries(PLACES)) {
     const left = p.tx * TILE;
     const bottom = p.ty * TILE;
-    const img = scene.add.image(left, bottom, 'houses', p.key).setOrigin(0, 1).setDepth(bottom);
+    const img = (p.tex ? scene.add.image(left, bottom, p.tex) : scene.add.image(left, bottom, 'houses', p.key))
+      .setOrigin(0, 1).setDepth(bottom);
     // Den nederste del af huset blokerer; den øverste del af taget kan bilen "gemme sig" bag.
     const blockH = Math.min(34, img.height - 10);
     addWall(left + img.width / 2, bottom - blockH / 2 - 1, img.width - 4, blockH);
-    places[name] = { img, door: { x: left + img.width / 2, y: bottom }, top: bottom - img.height };
+    const door = { x: left + img.width / 2, y: bottom };
+    let sign = null;
+    if (SIGNS[name] && !p.noSign) {
+      // Skiltet hænger midt på husets front, lidt over døren.
+      const sy = bottom - Math.min(img.height, 48) + 10 + (p.signY || 0);
+      sign = scene.add.image(door.x + (p.signX || 0), sy, `sign_${name}`).setScale(0.5).setDepth(bottom + 1);
+    }
+    places[name] = { img, door, sign, top: bottom - img.height };
   }
+
+  // En lille sø ved hytten (dér fisker man) og en bjørneunge ved hulen (den elsker honning).
+  const pond = { x: 8 * TILE, y: 35 * TILE, w: 56, h: 30 };
+  scene.add.ellipse(pond.x, pond.y + 2, pond.w + 6, pond.h + 6, 0x3a2a30).setDepth(-4);
+  scene.add.ellipse(pond.x, pond.y + 2, pond.w + 2, pond.h + 2, 0x6a8a4a).setDepth(-4);
+  scene.add.ellipse(pond.x, pond.y + 3, pond.w - 4, pond.h - 4, 0x2f6fa8).setDepth(-4);
+  scene.add.ellipse(pond.x - 8, pond.y - 2, 14, 3, 0x7fc0e8).setDepth(-4);
+  scene.add.ellipse(pond.x + 10, pond.y + 7, 10, 2, 0x7fc0e8).setDepth(-4);
+  addWall(pond.x, pond.y + 3, pond.w - 8, pond.h - 8);
+  const denP = PLACES.den;
+  const bear = scene.add.image(denP.tx * TILE - 6, denP.ty * TILE - 2, 'bear').setOrigin(0.5, 1).setDepth(denP.ty * TILE);
 
   const addTree = (tx, ty, frame) => {
     const x = tx * TILE + 8;
@@ -179,8 +217,9 @@ export function buildTown(scene) {
       for (let i = tx - 1; i <= tx + 1; i++) if (grid[j]?.[i] || isMudColumn(i)) return false;
     }
     for (const p of [PLACES.cabin, PLACES.den]) {
-      if (tx >= p.tx - 1 && tx <= p.tx + 4 && ty >= p.ty - 4 && ty <= p.ty + 1) return false;
+      if (tx >= p.tx - 2 && tx <= p.tx + 4 && ty >= p.ty - 4 && ty <= p.ty + 1) return false;
     }
+    if (tx >= 4 && tx <= 11 && ty >= 33 && ty <= 38) return false; // søen
     return true;
   };
   for (let ty = DARK_Y0 + 2; ty < MAP_H; ty += 2) {
@@ -209,5 +248,5 @@ export function buildTown(scene) {
   const darkWalls = scene.physics.add.staticGroup();
   addWall((MAP_W * TILE) / 2, DARK_Y0 * TILE + 4, MAP_W * TILE, 8, darkWalls);
 
-  return { grid, walls, mudWalls, darkWalls, places };
+  return { grid, walls, mudWalls, darkWalls, places, pond, bear };
 }
