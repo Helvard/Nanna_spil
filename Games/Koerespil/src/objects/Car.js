@@ -35,8 +35,12 @@ export default class Car extends Phaser.Physics.Arcade.Sprite {
     this.cursors = scene.input.keyboard.createCursorKeys();
 
     // Lille boble over bilen med passageren i, så man kan se, hvem der er med.
+    // Ved siden af er en boble med det, passageren skal hen efter (is, bog ...).
     this.passengerFace = scene.add.sprite(0, -1, 'char_boy', 0).setScale(0.85);
-    this.passenger = scene.add.container(x, y, [scene.add.image(0, 0, 'bubble'), this.passengerFace])
+    this.passengerBubble = scene.add.image(0, 0, 'bubble');
+    this.itemBubble = scene.add.image(11, 0, 'bubble');
+    this.passengerItem = scene.add.image(11, -2, 'item_ice');
+    this.passenger = scene.add.container(x, y, [this.passengerBubble, this.passengerFace, this.itemBubble, this.passengerItem])
       .setVisible(false).setDepth(5000);
     this.hasWheels = false;
     this.color = 'blue';
@@ -105,9 +109,24 @@ export default class Car extends Phaser.Physics.Arcade.Sprite {
     return Math.abs(this.speed) < 14;
   }
 
-  showPassenger(name) {
+  showPassenger(name, itemKey = null) {
     if (name) this.passengerFace.setTexture(`char_${name}`, 0);
+    // Med en ting står de to bobler side om side; ellers står ansigtet alene i midten.
+    const dx = itemKey ? -11 : 0;
+    this.passengerBubble.setX(dx);
+    this.passengerFace.setX(dx);
+    this.itemBubble.setVisible(!!itemKey);
+    this.passengerItem.setVisible(!!itemKey);
+    if (itemKey) {
+      this.passengerItem.setTexture(itemKey).setScale(0);
+      this.scene.tweens.add({ targets: this.passengerItem, scale: 1, duration: 250, ease: 'Back.Out' });
+    }
     this.passenger.setVisible(!!name);
+  }
+
+  // Hvor tingen i passager-boblen sidder (i verden).
+  passengerItemPos() {
+    return { x: this.x + 11, y: this.y - 28 };
   }
 
   // Små streger ud fra fronten, når hun dytter.

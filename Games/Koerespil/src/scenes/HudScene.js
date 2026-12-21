@@ -154,10 +154,8 @@ export default class HudScene extends Phaser.Scene {
 
   onOffer(task) {
     this.panelMode = 'task';
-    const key = PLACES[task.to].key;
-    this.place.setTexture('houses', key);
-    // Høje bygninger (gården) skaleres ned, så de passer i skærmen.
-    this.place.setScale(Math.min(0.75, 44 / this.place.height));
+    // Målet vises som skiltet på bygningen (tingen dér, eller ansigtet på den, der bor dér).
+    this.place.setTexture(`sign_${task.to}`).setScale(1.2);
     if (task.cargo) {
       const c = CARGO[task.cargo];
       this.face.setTexture(c.key, c.frame).setAlpha(1);

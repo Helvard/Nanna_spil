@@ -74,6 +74,17 @@ export const sfx = {
     if (!ready()) return;
     [523, 659, 784].forEach((f, i) => tone(f, i * 0.07, 0.09, { vol: 0.08, type: 'triangle' }));
   },
+  // Lille hop op i bilen: en tone, der glider opad.
+  hop() {
+    if (!ready()) return;
+    tone(300, 0, 0.15, { type: 'triangle', vol: 0.1, slideTo: 700 });
+  },
+  // Et bid: kort knas.
+  bite() {
+    if (!ready()) return;
+    noise(0, 0.07, { vol: 0.25, freq: 2500 });
+    tone(220, 0, 0.05, { type: 'triangle', vol: 0.06 });
+  },
   heart() {
     if (!ready()) return;
     [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.08, 0.12, { vol: 0.09, type: 'triangle' }));

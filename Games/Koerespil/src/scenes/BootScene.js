@@ -5,6 +5,8 @@ const A = (file) => `assets/${file}?v=${window.KORESPIL_VERSION || 0}`;
 
 // Bilens farver, i den rækkefølge malerværkstedet tilbyder dem.
 import { drawCar, drawHeadlamps, CAR_PALETTES, PARKED_PALETTES, CAR_W, CAR_H } from '../systems/carArt.js';
+import { ITEMS, BEAR, drawGrid, drawSignBoard, SIGN_W, SIGN_H, drawKiosk, KIOSK_W, KIOSK_H } from '../systems/purposeArt.js';
+import { SIGNS } from '../systems/town.js';
 
 export const CAR_COLORS = ['blue', 'red', 'green', 'yellow'];
 
@@ -95,6 +97,7 @@ export default class BootScene extends Phaser.Scene {
     // Forlygterne: to gule lamper foran på bilen (samme størrelse og retning som bilen).
     this.makeSmooth('headlamps_hd', CAR_W, CAR_H, drawHeadlamps);
     this.makeLightCone();
+    this.makePurposeArt();
     this.makeSmooth('trailer_hd', 16, 16, (c) => {
       // Trailer set fra oven, trækstang opad.
       c.fillStyle = '#2e2a2a'; c.fillRect(7, 0, 2, 4);           // trækstang
@@ -110,6 +113,29 @@ export default class BootScene extends Phaser.Scene {
   // pixels og vises derefter med blød filtrering. Så bliver den ikke takket på skrå.
   makeCarTexture(key, color, bigWheels) {
     this.makeSmooth(key, CAR_W, CAR_H, (c) => drawCar(c, CAR_PALETTES[color], bigWheels));
+  }
+
+  // Formålenes ting, skiltene på bygningerne, iskiosken og bjørneungen (se purposeArt.js).
+  makePurposeArt() {
+    for (const [name, item] of Object.entries(ITEMS)) {
+      this.makePixelArt(`item_${name}`, 12, 12, (c) => drawGrid(c, item.art));
+    }
+    this.makePixelArt('bear', 12, 12, (c) => drawGrid(c, BEAR));
+    this.makePixelArt('kiosk', KIOSK_W, KIOSK_H, drawKiosk);
+    // Skiltene tegnes i dobbelt størrelse, så ansigterne på husenes skilte bliver skarpe nok.
+    const S = 2;
+    for (const [place, what] of Object.entries(SIGNS)) {
+      this.makePixelArt(`sign_${place}`, SIGN_W * S, SIGN_H * S, (c) => {
+        drawSignBoard(c, S);
+        if (what.startsWith('face_')) {
+          const img = this.textures.get(what).getSourceImage();
+          c.imageSmoothingEnabled = true;
+          c.drawImage(img, 0, 0, img.width, img.height, 3 * S, 2.5 * S, 12 * S, 12 * S);
+        } else {
+          drawGrid(c, ITEMS[what].art, 3 * S, 2 * S, S);
+        }
+      });
+    }
   }
 
   // Tegner en lille figur på et 1x-lærred og forstørrer den 8 gange, ligesom bilen.

@@ -13,7 +13,14 @@ Designdokument: https://claude.ai/artifact/SmSz2Yij9ZH97A1pDM9sMU
 - Bilen er en rund, blå familiebil tegnet pixel for pixel (`src/systems/carArt.js`), så den kan males i fire farver og få terrænhjul
 - Almindelig bilstyring: op = gas, ned = bremse/bak, venstre/højre drejer (rattet retter selv op)
 - Bilen kører langsommere på græs; huse og træer stopper den blødt
-- 4 faste personer, hver med sit eget hus, og 21 opgaver, der kommer i fast rækkefølge og starter forfra
+- 4 faste personer, hver med sit eget hus, og 20 opgaver, der kommer i fast rækkefølge og starter forfra
+- Hver opgave har et formål. Bygningerne har skilte med det, man kan få dér (is i iskiosken, kage på caféen,
+  bog på biblioteket, brød hos bageren, gulerødder på gården, fisk ved hytten, honning ved hulen, kasser i butikken),
+  og husene har et skilt med ansigtet på den, der bor dér. Tankeboblen og opgaveskærmen viser samme skilt,
+  så hun kan finde vej ved at matche billeder (`src/systems/purposeArt.js`)
+- Personen hopper ind i bilen, og en boble med tingen popper op og bliver i passager-boblen hele turen.
+  Ved målet går de ind, kommer ud med tingen og spiser den eller holder den stolt op. Bagefter går de selv hjem,
+  så ingen opgave følger automatisk efter en anden
 - Fragt-opgaver: store ting (køleskab, sofa, kasse, tønde) skal fragtes på en trailer
 - Første gang vises piletasterne nederst på skærmen, indtil bilen har kørt et stykke
 - Mellemrum (eller Enter) tager opgaven. H dytter med hornet, M slår musikken til og fra
