@@ -1,0 +1,27 @@
+# Mudderdyr
+
+Tower defense til Nanna. Mudrede dyr er på vej op ad stien for at hoppe i det rene vasketøj. Hun stiller
+vaskedyr op langs stien, og de vasker mudderet af, så man kan se, hvem der gemte sig. Spillet har ingen tekst.
+
+Designplan og research: https://claude.ai/artifact/8RTjfnXExwggGXjYJXMCcG
+
+## Styring
+
+- Piletaster flytter markøren, mellemrum (eller Enter) vælger. Musen kan det samme
+- Esc lukker en menu eller spørger, om man vil tilbage til kortet. M slår lyden til og fra
+- Klik på et mudret dyr giver et lille plask
+
+## Kode
+
+- `src/data.js`: priser, dyr, baner og bølger. Al balance ændres her
+- `src/sim.js`: reglerne, helt uden grafik
+- `src/art.js` og `src/ground.js`: al grafik tegnes i kode ved start (ingen billedfiler)
+- `src/scenes/`: kortet og selve banen
+- Fremskridt gemmes i browseren under `mudderdyr-v1`
+
+## Når noget ændres
+
+- Hæv `MUDDERDYR_VERSION` i `index.html`, ellers viser browseren den gamle version. Nye kodefiler skal også i `MODULES`
+- `node test/balance.mjs` lader automatiske spillere gennemføre alle baner og tjekker, at pladserne ligger rigtigt
+- `python3 -m http.server 8123` og `node test/play.cjs` spiller det i en rigtig browser (kræver Playwright)
+- `?bane=3` starter direkte på bane 3. `?skala=1` tvinger den lave opløsning, som Raspberry Pi'en får
