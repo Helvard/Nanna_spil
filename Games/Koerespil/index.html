@@ -10,8 +10,8 @@
     body { display: flex; align-items: center; justify-content: center; }
     #game-container canvas { display: block; }
   </style>
-  <script src="../faelles/controller.js?v=3" data-direkte></script>
-  <script src="../faelles/gemte-spil.js?v=1"></script>
+  <script src="../faelles/controller.js?v=5" data-direkte></script>
+  <script src="../faelles/gemte-spil.js?v=2"></script>
   <script>
     // Kortet viser bilens farve og hjerterne.
     gemteSpil.start({
@@ -29,7 +29,7 @@
   // Serveren gemmer .js og billeder i et år. Derfor får alle spillets filer et versionsnummer
   // på adressen, så en ny version altid hentes. Hæv VERSION ved hver ændring.
   // Nye kodefiler skal også stå i MODULES.
-  window.KORESPIL_VERSION = '2026-12-31-3';
+  window.KORESPIL_VERSION = '2026-12-31-4';
   (function () {
     const MODULES = [
       'game.js',
@@ -43,6 +43,7 @@
       'src/systems/effects.js',
       'src/systems/critters.js',
       'src/systems/view.js',
+      'src/systems/touch.js',
       'src/art/pen.js',
       'src/art/people.js',
       'src/art/things.js',

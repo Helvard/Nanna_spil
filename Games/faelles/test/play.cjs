@@ -1,8 +1,8 @@
 // Prøver controlleren i alle spil med et efterlignet joystick og rigtige museknapper.
 // Kør en server i roden (python3 -m http.server 8124), og så: node Games/faelles/test/play.cjs [mappe til billeder]
 const { chromium } = require('playwright');
-// Tilføj forside, haand, koerespil, regnespil, mudderdyr, racerspil eller resten for kun at køre en del.
-const PARTS = ['forside', 'haand', 'koerespil', 'regnespil', 'mudderdyr', 'racerspil', 'resten'], args = process.argv.slice(2);
+// Tilføj forside, haand, koerespil, ipad, regnespil, mudderdyr, racerspil eller resten for kun at køre en del.
+const PARTS = ['forside', 'haand', 'koerespil', 'ipad', 'regnespil', 'mudderdyr', 'racerspil', 'resten'], args = process.argv.slice(2);
 const only = args.filter((a) => PARTS.includes(a)), run = (n) => !only.length || only.includes(n);
 const out = args.find((a) => !PARTS.includes(a)), ROOT = 'http://localhost:8124/';
 const errs = [];
@@ -74,17 +74,61 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FEJL ') + m); if (!c) errs.pu
     ok((await s()).phase === 'offer', 'Kørespil: knap 2 tager ikke opgaven');
     await p.mouse.down(); await p.waitForTimeout(60); await p.mouse.up(); ok((await s()).phase === 'pickup', 'Kørespil: knap 1 tager opgaven'); ok(await p.hand() === 'væk', 'Kørespil: ingen markør');
     await p.waitForTimeout(300); await p.shot('koerespil-joystick');
-    await p.stick(0, -0.4); await p.waitForTimeout(1200); const slow = (await s()).v;
-    await p.stick(0, -1); await p.waitForTimeout(1000); const fast = (await s()).v; ok(slow > 20 && slow < fast - 20, `Kørespil: lidt frem ${Math.round(slow)}, helt frem ${Math.round(fast)}`);
-    const h0 = (await s()).h; await p.stick(0.3, -1); await p.waitForTimeout(400); const h1 = (await s()).h; await p.stick(1, -1); await p.waitForTimeout(400); const h2 = (await s()).h;
-    ok(h1 > h0 && h2 - h1 > (h1 - h0) * 1.5, `Kørespil: drejer blødt (${(h1 - h0).toFixed(2)} / ${(h2 - h1).toFixed(2)})`);
+    await p.stick(0.4, 0); await p.waitForTimeout(1200); const slow = (await s()).v;
+    await p.stick(1, 0); await p.waitForTimeout(1000); const fast = (await s()).v; ok(slow > 20 && slow < fast - 20, `Kørespil: lidt frem ${Math.round(slow)}, helt frem ${Math.round(fast)}`);
+    // Bilen kører, hvor hun peger, og svinger selv rundt
+    const off = (h, to) => Math.abs(Math.atan2(Math.sin(h - to), Math.cos(h - to)));
+    await p.stick(-1, 0); await p.waitForTimeout(150); const h1 = (await s()).h; await p.waitForTimeout(1500); const back = await s();
+    ok(off(h1, Math.PI) > 0.5 && off(back.h, Math.PI) < 0.1 && back.v > 20, `Kørespil: peger hun den anden vej, vender bilen blødt (${h1.toFixed(2)} / ${back.h.toFixed(2)})`);
     await p.stick(0, 0); await p.waitForTimeout(1200); ok((await s()).v === 0, 'Kørespil: slip, og bilen holder');
-    await p.keyboard.down('ArrowUp'); await p.waitForTimeout(400); await p.keyboard.up('ArrowUp'); ok((await s()).v > 20, 'Kørespil: piletaster virker stadig');
+    await p.keyboard.down('ArrowUp'); await p.waitForTimeout(900); await p.keyboard.up('ArrowUp'); ok(off((await s()).h, -Math.PI / 2) < 0.1, 'Kørespil: pil op kører opad');
+    ok(await p.evaluate(() => !document.getElementById('ks-horn')), 'Kørespil: ingen knapper på skærmen på en computer');
     await p.evaluate(() => { const t = koerespil.scene.getScene('Town'), f = t.car.honk; t.car.honk = function () { window.__honk = (window.__honk || 0) + 1; return f.call(this); }; });
     await p.keyboard.press('h'); await p.waitForTimeout(250); ok((await s()).honk === 1 && !(await p.fun()), 'Kørespil: H dytter');
     await p.mouse.down({ button: 'right' }); await p.waitForTimeout(800); await p.shot('hus-hold'); await p.mouse.up({ button: 'right' }); await p.waitForTimeout(700); ok(!isHome(p) && !(await p.house()), 'slippes knap 2 for tidligt, bliver hun i spillet');
     await p.mouse.down({ button: 'right' }); await p.waitForURL(ROOT + 'index.html'); await p.waitForTimeout(1500); await p.mouse.up({ button: 'right' }); ok(isHome(p), 'holdes knap 2, kommer hun til forsiden');
     await p.context().close();
+  }
+
+  if (run('ipad')) {
+    // Finger-styringen i Kørespil. En iPad siger ofte, at den er en Mac, men den har en touchskærm.
+    const device = async (platform, touch, w, h, store = {}) => {
+      const c = await b.newContext({ viewport: { width: w, height: h }, screen: { width: w, height: h }, hasTouch: touch, deviceScaleFactor: 2 });
+      await c.addInitScript(([pl, n, st]) => {
+        Object.defineProperty(navigator, 'platform', { get: () => pl }); Object.defineProperty(navigator, 'maxTouchPoints', { get: () => n });
+        for (const k in st) localStorage.setItem(k, JSON.stringify(st[k]));
+      }, [platform, touch ? 5 : 0, store]);
+      const p = await c.newPage(); p.on('pageerror', (e) => { errs.push('ipad: ' + e.message); console.log('FEJL ipad', e.message); });
+      await p.goto(ROOT + 'Games/Koerespil/index.html?skala=1'); await p.waitForFunction(() => koerespil?.scene.getScene('Town')?.phase === 'offer', null, { timeout: 20000 }); await p.waitForTimeout(500);
+      return p;
+    };
+    const horn = (p) => p.evaluate(() => !!document.getElementById('ks-horn'));
+    const mac = await device('MacIntel', false, 1440, 900); ok(!(await horn(mac)), 'iPad-styring: ikke på en Mac'); await mac.context().close();
+    const phone = await device('MacIntel', true, 844, 390); ok(!(await horn(phone)), '... og ikke på en telefon, der siger, den er en Mac'); await phone.context().close();
+
+    const p = await device('MacIntel', true, 1080, 810); ok(await horn(p), '... men på en iPad');
+    const cdp = await p.context().newCDPSession(p), touch = (type, ...pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id = 1]) => ({ x, y, id })) });
+    const s = () => p.evaluate(() => { const t = koerespil.scene.getScene('Town'); return { phase: t.phase, v: t.car.speed, h: t.car.heading, x: t.car.x, y: t.car.y, honk: window.__honk || 0, joy: !document.getElementById('ks-base').hidden }; });
+    const shot = (n) => out && p.screenshot({ path: `${out}/${n}.png` });
+    await p.evaluate(() => { const t = koerespil.scene.getScene('Town'), f = t.honk; t.honk = function () { window.__honk = (window.__honk || 0) + 1; return f.call(this); }; });
+    await shot('ipad-opgave');
+    await touch('touchStart', [300, 760]); await touch('touchEnd'); await p.waitForTimeout(150); ok((await s()).phase === 'offer', 'iPad: et tryk et andet sted tager ikke opgaven');
+    await touch('touchStart', [940, 180]); await touch('touchEnd'); await p.waitForTimeout(150); let q = await s(); ok(q.phase === 'pickup' && !q.joy, 'iPad: tryk på opgaven tager den');
+    await p.waitForTimeout(300); await shot('ipad-traek');
+    const x0 = q.x; await touch('touchStart', [250, 760]); await touch('touchMove', [330, 760]); await p.waitForTimeout(900); q = await s(); ok(q.joy && q.x > x0 + 15 && q.v > 30, 'iPad: træk mod højre kører mod højre, også fra striben under spillet');
+    await touch('touchStart', [330, 760], [1010, 745, 2]); await p.waitForTimeout(150); q = await s(); ok(q.honk === 1 && q.v > 30, 'iPad: hun kan dytte, mens hun kører'); await shot('ipad-koer');
+    await touch('touchEnd'); await touch('touchStart', [250, 760]); await touch('touchMove', [330, 760]); await p.waitForTimeout(200); for (let y = 740; y >= 560; y -= 20) await touch('touchMove', [330, y]); await p.waitForTimeout(700); q = await s(); ok(Math.abs(q.h + Math.PI / 2) < 0.6, `iPad: joysticket følger fingeren rundt (${q.h.toFixed(2)})`);
+    await touch('touchEnd'); await p.waitForTimeout(1000); q = await s(); ok(q.v === 0 && !q.joy, 'iPad: slip, og bilen holder');
+    await touch('touchStart', [250, 600]); await touch('touchMove', [330, 600]); await p.waitForTimeout(200); await p.evaluate(() => dispatchEvent(new Event('blur'))); await p.waitForTimeout(1000); ok((await s()).v === 0, 'iPad: skifter hun app, holder bilen'); await touch('touchEnd');
+        await p.context().close();
+    // Garagen: hun har råd til hjulene og trykker på skærmen
+    const g = await device('MacIntel', true, 1080, 810, { 'koerespil-v1': { hearts: 4, taskIndex: 0, wheels: false } });
+    await g.locator('#gs-knap').tap(); await g.waitForTimeout(300); ok(await g.evaluate(() => gemteSpil.aaben && koerespil.scene.getScene('Town').phase === 'offer'), 'iPad: knappen med dyret viser de gemte spil og tager ikke opgaven');
+if (out) await g.screenshot({ path: `${out}/ipad-gemte.png` });
+    await g.locator('[data-id=k0]').tap(); await g.waitForTimeout(300); ok(await g.evaluate(() => !gemteSpil.aaben && koerespil.scene.getScene('Town').phase === 'offer'), 'iPad: tryk på hendes eget spil går tilbage til det');
+    await g.evaluate(() => { const t = koerespil.scene.getScene('Town'), q = t.stopPoint('garage'); t.car.body.reset(q.x, q.y); }); await g.waitForTimeout(900); if (out) await g.screenshot({ path: `${out}/ipad-garage.png` });
+    const gc = await g.context().newCDPSession(g); await gc.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 540, y: 550 }] }); await gc.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await g.waitForTimeout(300);
+    ok(await g.evaluate(() => { const t = koerespil.scene.getScene('Town'); return t.save.wheels && t.phase === 'offer'; }), 'iPad: et tryk på garagens skærm køber hjulene, ikke opgaven'); await g.context().close();
   }
 
   if (run('regnespil')) {

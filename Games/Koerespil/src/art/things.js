@@ -197,6 +197,7 @@ export function signBoard() {
   for (const s of [-1, 1]) line([[s * 20, -31], [s * 20, -24]], INK, 2.5);
   rr(-31, -26, 62, 54, 11, '#c48a52', '#6e452a', 2.8); rr(-25, -20, 50, 42, 7, '#fffaee', '#a8794a', 1.8);
 }
+const finger = () => path('M-7 4 V-24 Q-7 -31 0 -31 Q7 -31 7 -24 V-3 Q22 -4 26 3 Q29 8 27 20 Q24 36 8 37 Q-6 38 -13 26 L-23 12 Q-26 5 -20 3 Q-14 2 -7 10Z', '#fff', '#5b6675', 3.5);
 export const KEYS = {
   key_space() { rr(-58, -16, 116, 38, 9, '#8d97a5'); rr(-58, -21, 116, 36, 9, '#fff', '#8d97a5', 3); line([[-16, -3], [-16, 3], [16, 3], [16, -3]], '#8d97a5', 3.5); },
   key_arrows() {
@@ -204,6 +205,12 @@ export const KEYS = {
       rr(x - 17, y - 14, 34, 34, 8, '#8d97a5'); rr(x - 17, y - 18, 34, 33, 8, '#fff', '#8d97a5', 3);
       at(x, y - 2, 1, () => poly([[0, -8], [8, 5], [-8, 5]], '#5b6675'), (r * Math.PI) / 2);
     }
+  },
+  // Fingeren på iPad: et tryk, og et træk i alle retninger.
+  touch_tap() { el(0, -25, 21, 19, 'rgba(255,159,28,.45)', '#ff9f1c', 4); finger(); },
+  touch_drag() {
+    for (const [x, y, r] of [[0, -39, 0], [47, 4, 1], [-47, 4, 3]]) at(x, y, 1, () => poly([[0, -6], [10, 7], [-10, 7]], '#ff9f1c', '#fff', 2), (r * Math.PI) / 2);
+    at(0, 6, 0.95, finger);
   },
   ctrl_button() { el(0, 6, 40, 17, '#5b6675'); el(0, 2, 30, 14, '#2f8a45'); el(0, -5, 30, 14, '#5cc46f', '#2f8a45', 3); el(-9, -9, 9, 3, '#c4f0c4'); },
   ctrl_stick() {

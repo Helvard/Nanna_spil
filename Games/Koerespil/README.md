@@ -11,7 +11,10 @@ Designdokument: https://claude.ai/artifact/SmSz2Yij9ZH97A1pDM9sMU
 
 - En by med ringvej og kryds, huse og træer, og til højre et mudderområde med en bondegård og et bageri
 - Bilen er en rund, blå familiebil, der kan males i fire farver og få terrænhjul
-- Almindelig bilstyring: op = gas, ned = bremse/bak, venstre/højre drejer (rattet retter selv op)
+- Bilen kører, hvor hun peger: joystick eller piletast mod højre kører mod højre på skærmen. Bilen svinger selv blødt rundt,
+  holder, når hun slipper, og behøver aldrig bakke. Lidt udslag på joysticket er langsom kørsel (`src/objects/Car.js`)
+- På iPad, og kun dér, styrer hun med fingrene (`src/systems/touch.js`): en finger hvor som helst bliver til et joystick,
+  et tryk på opgaven tager den, et tryk på garagens skærm køber, og nederst til højre er et horn
 - Bilen kører langsommere på græs; huse og træer stopper den blødt
 - 4 faste personer, hver med sit eget hus, og 20 opgaver, der kommer i fast rækkefølge og starter forfra
 - Hver opgave har et formål. Bygningerne har skilte med det, man kan få dér (is i iskiosken, kage på caféen,
@@ -22,7 +25,7 @@ Designdokument: https://claude.ai/artifact/SmSz2Yij9ZH97A1pDM9sMU
   Ved målet går de ind, kommer ud med tingen og spiser den eller holder den stolt op. Bagefter går de selv hjem,
   så ingen opgave følger automatisk efter en anden
 - Fragt-opgaver: store ting (køleskab, sofa, kasse, tønde) skal fragtes på en trailer
-- Første gang vises piletasterne nederst på skærmen, indtil bilen har kørt et stykke
+- Første gang vises piletasterne (joystick eller finger, hvis det er det, hun bruger) nederst på skærmen, indtil bilen har kørt et stykke
 - Mellemrum (eller Enter) tager opgaven. H dytter med hornet, M slår musikken til og fra
 - Lyde laves i browseren (`src/systems/sfx.js`): horn, motor, glade toner ved opgaver og hjerter, plask i mudder
 - Mudderet spærrer, indtil bilen har terrænhjul. Hjulene købes i garagen for 3 hjerter: kør hen og hold

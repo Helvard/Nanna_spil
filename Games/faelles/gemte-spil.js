@@ -40,6 +40,7 @@
       if (!this.klar) return;
       if (document.body) lavKnap(); else addEventListener('DOMContentLoaded', lavKnap);
     },
+    medFinger() { window.controller.finger = true; if (knap) knap.style.pointerEvents = ''; },
     vis(on) { this.skjult = !on; if (knap) knap.hidden = !on; },     // knappen kan gemmes væk midt i en bane
     aabn, luk,
   };
@@ -123,7 +124,8 @@
     @keyframes gs-ryst { 0%,100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }`;
 
   // ---------- Knappen og billederne ----------
-  const direkte = () => !!window.controller?.direct;
+  // Styres spillet med fingrene, trykkes der direkte på billederne ligesom med en mus.
+  const direkte = () => !!window.controller?.direct && !window.controller.finger;
   function lavKnap() {
     const st = document.createElement('style'); st.textContent = STIL; document.head.append(st);
     knap = document.createElement('div'); knap.id = 'gs-knap'; knap.innerHTML = dyr(valgt); knap.hidden = !!window.gemteSpil.skjult;
