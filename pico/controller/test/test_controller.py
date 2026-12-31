@@ -106,9 +106,9 @@ assert [u for u in ud if u[0] == "tast"] == [("tast", "H")], "holdt nede giver k
 assert not [u for u in koer(({}, 3), ({"GP13": False}, 1), ({"GP13": True}, 5)) if u[0] == "ned"], "ét enkelt prel tæller ikke"
 
 ud = koer(({}, 3), ({"GP26": 65535}, 100))
-assert ("pad", 0, 127, 0) in ud
+assert ("pad", 0, -127, 0) in ud   # controlleren er vendt på hovedet
 dx = sum(u[1] for u in ud if u[0] == "mus")
-assert 650 <= dx <= 750 and not any(u[2] for u in ud if u[0] == "mus"), dx
+assert -750 <= dx <= -650 and not any(u[2] for u in ud if u[0] == "mus"), dx
 assert all(-127 <= u[1] <= 127 for u in ud if u[0] == "mus")
-assert ("pad", 0, 0, -127) in koer(({}, 3), ({"GP27": 0}, 20))
+assert ("pad", 0, 0, 127) in koer(({}, 3), ({"GP27": 0}, 20))
 print("ok")

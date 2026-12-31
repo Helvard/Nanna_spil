@@ -20,8 +20,8 @@ from adafruit_hid.mouse import Mouse
 KNAP1 = board.GP13  # ja / venstreklik. Byt de to om, hvis knapperne sidder omvendt
 KNAP2 = board.GP14  # tilbage / højreklik
 BYT_XY = False      # True, hvis op/ned og venstre/højre er byttet om
-VEND_X = False      # True, hvis venstre og højre er byttet om
-VEND_Y = False      # True, hvis op og ned er byttet om
+VEND_X = True       # begge er True, fordi controlleren er vendt på hovedet,
+VEND_Y = True       # så joysticket sidder til venstre og knapperne til højre
 MUSEFART = 700      # pixels i sekundet, når joysticket er helt ude
 DOEDZONE = 0.12     # så meget må joysticket slingre i midten, før det tæller
 # ----------------------------------------------------------------------------
