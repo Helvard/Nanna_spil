@@ -13,6 +13,10 @@
 //
 // Musemarkøren er en stor hånd i alle musespil. Et spil skjuler den med `cursor: none !important` i sin CSS
 // eller med cursor: none direkte på sit canvas (som Phasers setDefaultCursor('none') gør).
+//
+// Et spil kan lade hånden snappe til knapper: controller.snap = (x, y) => ({ x, y }) eller null, når intet er tæt på.
+// Punkterne er i vinduets pixels. Spillet skal selv sørge for, at et klik tæt på også rammer knappen.
+// controller.snapNow() kaldes, når knapperne har flyttet sig.
 (function () {
   const me = document.currentScript;
   const direct = me.hasAttribute('data-direkte');
@@ -44,6 +48,7 @@
       return p ? { x: bend(p.axes[0]), y: bend(p.axes[1]) } : { x: 0, y: 0 };
     },
     direct,
+    snap: null, snapNow() {},
     // Har computeren nogensinde haft controlleren i? Så vises joystick og knap i stedet for taster.
     get known() { return known; },
   };
@@ -94,17 +99,30 @@
       .haand-tryk #controller-haand { background: ${closed}; }`;
     document.head.append(st);
 
-    let own = null, letGo = 0;
-    const hide = () => { root.classList.remove('haand-kant'); own?.remove(); own = null; };
+    let own = null, letGo = 0, last = null, held = '', glide = 0;
+    const hide = () => { root.classList.remove('haand-kant'); own?.remove(); own = null; last = null; };
+    const place = (x, y) => {
+      if (!own) { own = document.createElement('div'); own.id = 'controller-haand'; document.body.append(own); }
+      own.style.transform = `translate(${x}px, ${y}px)`;
+    };
+    const snapped = (e) => {
+      const q = window.controller.snap(e.clientX, e.clientY), key = q ? q.x + ',' + q.y : '', now = performance.now();
+      if (key !== held) { held = key; glide = now + 90; }         // et kort glid hen til knappen eller væk fra den
+      root.classList.add('haand-kant');
+      place((q ? q.x : e.clientX) - HAND.x, (q ? q.y : e.clientY) - HAND.y);
+      own.style.transition = now < glide ? 'transform .09s ease-out' : 'none';
+    };
+    window.controller.snapNow = () => { if (last && own && window.controller.snap && !window.gemteSpil?.aaben) snapped(last); };
     const move = (e) => {
       if (e.pointerType !== 'mouse') return hide();
+      if (window.controller.snap && !window.gemteSpil?.aaben) { last = { clientX: e.clientX, clientY: e.clientY }; return snapped(e); }
+      if (own) own.style.transition = 'none';
       const x = e.clientX - HAND.x, y = e.clientY - HAND.y;
       if (x > 1 && y > 1 && x + HAND.w < root.clientWidth - 1 && y + HAND.h < innerHeight - 1) return hide();
       root.classList.remove('haand-kant');                        // vil spillet selv vise en markør her?
       if (getComputedStyle(e.target).cursor === 'none') return hide();
       root.classList.add('haand-kant');
-      if (!own) { own = document.createElement('div'); own.id = 'controller-haand'; document.body.append(own); }
-      own.style.transform = `translate(${x}px, ${y}px)`;
+      place(x, y);
     };
     addEventListener('pointermove', move, true);
     root.addEventListener('pointerleave', hide);

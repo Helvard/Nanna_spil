@@ -1,6 +1,6 @@
 import { W, H, LEVELS, ANIMALS, TOWERS, TOWER_ORDER, RAIN_NEED, SHEETS, unlockedAfter } from '../data.js';
 import { Sim } from '../sim.js';
-import { ground, img, num, k, setupCamera, towards, onKeys, okHint, moveHint, Bits, watchSpeed } from '../ui.js';
+import { ground, img, num, k, setupCamera, towards, onKeys, okHint, moveHint, Bits, watchSpeed, snapTo } from '../ui.js';
 import { drawLevel } from '../ground.js';
 import { save, store, cleared } from '../save.js';
 import { play, toggleMute, startMusic } from '../sfx.js';
@@ -40,11 +40,6 @@ export default class PlayScene extends Phaser.Scene {
     this.startNode = { kind: 'start', x: Phaser.Math.Clamp(st.x, 60, W - 60), y: Phaser.Math.Clamp(st.y, 105, H - 60) };
     this.startNode.s = img(this, this.startNode.x, this.startNode.y, 'play', 1, HUD);
     this.nodes.push(this.startNode);
-    for (const n of this.nodes) {
-      n.s.setInteractive({ useHandCursor: true });
-      n.s.on('pointerover', () => { if (!this.menu && this.cur !== n) this.go(n); });
-      n.s.on('pointerdown', () => { if (!this.menu && !this.over && !this.justClosed) { this.go(n, true); this.ok(); } });
-    }
 
     // øverst: dråber, bølger, knapper
     img(this, 92, 38, 'pill', 0.92, HUD);
@@ -52,9 +47,8 @@ export default class PlayScene extends Phaser.Scene {
     this.dropText = num(this, 106, 35, '', 34, HUD + 1);
     const nw = this.sim.level.waves.length, px = W - 142 - nw * 27, wb = img(this, px + ((nw - 1) * 27) / 2, 38, 'waves', 0.92, HUD); wb.scaleX = k((nw * 27 + 18) / 276);
     this.paws = this.sim.level.waves.map((_, i) => img(this, px + i * 27, 35, 'paw', 1, HUD + 1).setTint(0x8a6a48));
-    const btn = (x, f, fn) => img(this, x, 38, f, 1, HUD).setInteractive({ useHandCursor: true }).on('pointerdown', fn);
-    this.homeBtn = btn(W - 100, 'home', () => { if (!this.menu && !this.over) this.askHome(); });
-    this.soundBtn = btn(W - 40, save.mute ? 'mute' : 'sound', () => this.mute());
+    img(this, W - 100, 38, 'home', 1, HUD);
+    this.soundBtn = img(this, W - 40, 38, save.mute ? 'mute' : 'sound', 1, HUD);
 
     this.ring = img(this, 0, 0, 'ring', 1, 5).setVisible(false);
     this.focus = img(this, 0, 0, 'focus', 1, HUD + 5);
@@ -65,7 +59,7 @@ export default class PlayScene extends Phaser.Scene {
     this.go(this.nodes[level === 0 ? 2 : 0], true);
     this.showStart();
 
-    this.input.on('pointerdown', (p, hit) => { this.justClosed = false; if (this.menu && !hit.length) this.closeMenu(); });
+    snapTo(this, () => this.targets(), (x, y) => { if (this.menu) this.closeMenu(); else this.poke(x, y); });
     onKeys(this, { arrow: (x, y) => this.arrow(x, y), ok: () => this.ok(), back: () => this.back(), mute: () => this.mute(), fun: () => this.fun() });
     startMusic();
     this.acc = 0;
@@ -80,6 +74,21 @@ export default class PlayScene extends Phaser.Scene {
   mute() { this.soundBtn.setFrame(toggleMute() ? 'mute' : 'sound'); }
 
   // ---------- Markør ----------
+  targets() {                                 // det, hånden snapper til lige nu
+    if (this.over) return this.canLeave ? [{ id: 'videre', x: W / 2, y: 522, r: 170, hy: 14, down: () => this.leave() }] : [];
+    if (this.menu) return this.menu.cards.map((c, i) => ({ id: c, x: c.x, y: c.y, w: 136, h: 156, hy: 70, over: () => this.pick(i, true), down: () => { this.pick(i, true); this.confirm(); } }));
+    return [
+      { id: 'hjem', x: W - 100, y: 38, r: 48, hy: 10, down: () => this.askHome() },
+      { id: 'lyd', x: W - 40, y: 38, r: 48, hy: 10, down: () => this.mute() },
+      ...this.active().map((n) => ({ id: n, x: n.x, y: n.y, r: 64, hy: 12, over: () => { if (this.cur !== n) this.go(n); }, down: () => { this.go(n, true); this.ok(); } })),
+    ];
+  }
+  poke(x, y) {                                // klik på et mudret dyr: et lille plask
+    if (this.over) return;
+    let best = null, bs = 42;
+    for (const { a } of this.views.values()) { const d = Math.hypot(a.x - x, a.y - 22 - y); if (d < bs) { bs = d; best = a; } }
+    if (best && this.sim.poke(best.id)) { play('poke'); this.bits.burst('water', best.x, best.y - 24, 4, { size: 0.5 }); this.drain(); }
+  }
   active() { return this.nodes.filter((n) => n.kind !== 'start' || (!this.sim.running && !this.sim.done)); }
   go(n, quiet) {
     this.cur = n;
@@ -132,9 +141,7 @@ export default class PlayScene extends Phaser.Scene {
     cards.forEach((c, i) => {
       const x = x0 + i * w, d = MENU + 2;
       c.x = x; c.y = y; c.can = c.cost === undefined || this.sim.drops >= c.cost;
-      c.bg = img(this, x, y, c.can ? 'card' : 'cardOff', 1, d).setInteractive({ useHandCursor: true });
-      c.bg.on('pointerover', () => this.menu && this.pick(i, true));
-      c.bg.on('pointerdown', () => { this.justClosed = true; this.pick(i, true); this.confirm(); });
+      c.bg = img(this, x, y, c.can ? 'card' : 'cardOff', 1, d);
       c.im = img(this, x, y - (c.cost || c.back ? 22 : 0), c.icon, c.big || 1, d + 1);
       if (!c.can) c.im.setAlpha(0.6);
       objs.push(c.bg, c.im);
@@ -150,6 +157,7 @@ export default class PlayScene extends Phaser.Scene {
     this.menu = { cards, objs, mark, at: 0 };
     this.focus.setVisible(false); this.hint.setVisible(false);
     this.pick(Math.max(0, cards.findIndex((c) => c.can)), true);
+    window.controller.snapNow();
   }
   pick(i, quiet) {
     const m = this.menu, c = m.cards[i];
@@ -173,12 +181,12 @@ export default class PlayScene extends Phaser.Scene {
     this.menu = null;
     this.focus.setVisible(true);
     this.showRing(this.cur.t ? TOWERS[this.cur.t.type].range : 0);
+    window.controller.snapNow();
   }
 
   // ---------- Startknap med et kig på, hvem der kommer ----------
   showStart() {
-    this.startNode.s.setVisible(true).setActive(true);
-    this.startNode.s.input.enabled = true;
+    this.startNode.s.setVisible(true);
     const types = [...new Set(this.sim.level.waves[this.sim.wave].map((g) => g[0]))], n = this.startNode;
     const w = types.length * 56 + 26, spots = this.nodes.filter((q) => q.kind !== 'start');
     // det sted ved knappen, hvor boblen dækker færrest pladser
@@ -189,7 +197,7 @@ export default class PlayScene extends Phaser.Scene {
     this.preview = [b, ...types.map((t, i) => img(this, x + (i - (types.length - 1) / 2) * 56, y - 5, t + 3, 0.62 / ANIMALS[t].size * (ANIMALS[t].secret ? 1.05 : Math.min(1.05, Math.max(0.75, ANIMALS[t].size))), HUD + 1))];
   }
   hideStart() {
-    this.startNode.s.setVisible(false); this.startNode.s.input.enabled = false;
+    this.startNode.s.setVisible(false);
     this.preview.forEach((p) => p.destroy()); this.preview = [];
     if (this.cur === this.startNode) {       // ryd markøren hen til den nærmeste plads
       const near = this.nodes.filter((n) => n.kind === 'spot').sort((a, b) => Math.hypot(a.x - this.cur.x, a.y - this.cur.y) - Math.hypot(b.x - this.cur.x, b.y - this.cur.y))[0];
@@ -205,7 +213,7 @@ export default class PlayScene extends Phaser.Scene {
   }
   on_build({ i }) {
     const n = this.nodes[i], t = this.sim.towers[i];
-    n.t = t; n.s.setVisible(true).setAlpha(0.01);   // usynlig, men kan stadig klikkes
+    n.t = t; n.s.setVisible(false);
     t.v = img(this, n.x, n.y + 14, t.type, T_SIZE, n.y).setOrigin(0.5, 0.86); t.pop = 1; t.kick = 0;
     this.bits.burst('bubble', n.x, n.y, 7, { g: -60, size: 0.6 });
     play('build');
@@ -219,15 +227,13 @@ export default class PlayScene extends Phaser.Scene {
   }
   on_remove({ i }) {
     const n = this.nodes[i];
-    n.t.v.destroy(); n.t.hat?.destroy(); n.t = null; n.s.setAlpha(1);
+    n.t.v.destroy(); n.t.hat?.destroy(); n.t = null; n.s.setVisible(true);
     this.bits.burst('pip', n.x, n.y, 6, { size: 1.2 });
     play('remove');
   }
   on_waveStart() { this.hideStart(); play('wave'); }
   on_spawn({ a }) {
     const v = { a, sh: img(this, a.x, a.y, 'shadow', ANIMALS[a.type].size * 0.8, 1), s: img(this, a.x, a.y, a.type + 3, 1, a.y).setOrigin(0.5, 0.92), stage: 3, wob: 0, foam: null };
-    v.s.setInteractive({ useHandCursor: true });
-    v.s.on('pointerdown', () => { if (!this.menu && this.sim.poke(a.id)) { play('poke'); this.bits.burst('water', a.x, a.y - 24, 4, { size: 0.5 }); this.drain(); } });
     this.views.set(a.id, v);
   }
   on_hit({ a }) {
@@ -239,7 +245,7 @@ export default class PlayScene extends Phaser.Scene {
   on_clean({ a, drops }) {
     const v = this.views.get(a.id); this.views.delete(a.id);
     const x = a.x, y = a.y - 28 * ANIMALS[a.type].size, secret = ANIMALS[a.type].secret;
-    v.sh.destroy(); v.foam?.destroy(); v.s.disableInteractive();
+    v.sh.destroy(); v.foam?.destroy();
     v.s.setFrame(a.type + 0).setOrigin(0.5).setPosition(x, y).setDepth(1300).setRotation(0);
     const b = img(this, x, y, 'bigBubble', ANIMALS[a.type].size * 0.88, 1301);
     this.tweens.add({ targets: [v.s, b], y: y - (secret ? 150 : 105), duration: secret ? 2600 : 1500, ease: 'Sine.easeIn', onComplete: () => { this.bits.burst('sparkle', b.x, b.y, 5); v.s.destroy(); b.destroy(); } });
@@ -259,7 +265,6 @@ export default class PlayScene extends Phaser.Scene {
     const v = this.views.get(a.id); this.views.delete(a.id);
     v.sh.destroy(); v.foam?.destroy();
     const i = [2, 1, 3, 0, 4][SHEETS - 1 - left], s = this.sheets[i];
-    v.s.disableInteractive();
     this.tweens.add({ targets: v.s, x: s.x, y: s.y + 26, duration: 260, ease: 'Quad.easeOut', onComplete: () => {
       s.setFrame(`sheet${i}1`); this.wobble(s); this.bits.burst('mud', s.x, s.y, 12, { g: 380, speed: 150, size: 1.4 }); play('leak');
       this.tweens.add({ targets: v.s, alpha: 0, y: v.s.y - 30, duration: 500, onComplete: () => v.s.destroy() });
@@ -291,7 +296,7 @@ export default class PlayScene extends Phaser.Scene {
   }
   on_retry() {                               // alle lagner blev beskidte: vask dem, og prøv bølgen igen
     play('retry');
-    for (const v of this.views.values()) { v.sh.destroy(); v.foam?.destroy(); v.s.disableInteractive(); this.tweens.add({ targets: v.s, alpha: 0, duration: 500, onComplete: () => v.s.destroy() }); }
+    for (const v of this.views.values()) { v.sh.destroy(); v.foam?.destroy(); this.tweens.add({ targets: v.s, alpha: 0, duration: 500, onComplete: () => v.s.destroy() }); }
     this.views.clear();
     this.busy = 2.2; this.menu && this.closeMenu(true);
     this.sheets.forEach((s, i) => this.time.delayedCall(700 + i * 230, () => { s.setFrame(`sheet${i}0`); this.wobble(s); this.bits.burst('bubble', s.x, s.y, 7, { g: -80, size: 0.7 }); this.bits.burst('sparkle', s.x, s.y, 3); play('pop'); }));
@@ -330,9 +335,9 @@ export default class PlayScene extends Phaser.Scene {
     }
     this.time.delayedCall(gift ? 2900 : 2100, () => {
       this.canLeave = true;
-      const b = img(this, W / 2, 522, 'play', 1.1, D + 3).setInteractive({ useHandCursor: true });
-      b.on('pointerdown', () => this.leave());
+      img(this, W / 2, 522, 'play', 1.1, D + 3);
       this.focus.setFrame('focusRound').setPosition(W / 2, 522).setDepth(D + 4).setVisible(true);
+      window.controller.snapNow();
     });
     this.confetti = true;
   }

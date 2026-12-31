@@ -112,7 +112,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FEJL ') + m); if (!c) errs.pu
     await p.mouse.move(...await at(112, 290)); await p.mouse.down(); await p.mouse.up();
     await p.waitForFunction(() => mudderdyr.scene.isActive('Play')); await p.waitForTimeout(700); await p.shot('mudderdyr-hjaelp');
     const s = () => p.evaluate(() => { const g = mudderdyr.scene.getScene('Play'); return { menu: !!g.menu, towers: g.sim.towers.filter(Boolean).length, drops: g.sim.drops, arrows: g.arrows.visible, spot: [g.nodes[0].x, g.nodes[0].y] }; });
-    const q = await s(); await p.mouse.move(...await at(...q.spot)); await p.waitForTimeout(100); ok(await p.hand() === 'stor', 'Mudderdyr: stor hånd'); ok(q.arrows && !(await s()).arrows, 'Mudderdyr: joystick-hjælpen forsvinder, når markøren flyttes');
+    const q = await s(); await p.mouse.move(...await at(...q.spot)); await p.waitForTimeout(100); ok(await p.hand() === 'tegnet', 'Mudderdyr: hånden er snappet til pladsen'); ok(q.arrows && !(await s()).arrows, 'Mudderdyr: joystick-hjælpen forsvinder, når markøren flyttes');
     await p.right(); await p.waitForTimeout(150); let i = await s(); ok(i.menu && i.towers === 0, 'Mudderdyr: knap 2 spørger, om hun vil hjem'); await p.shot('mudderdyr-hjem');
     await p.right(); await p.waitForTimeout(150); ok(!(await s()).menu, 'Mudderdyr: knap 2 igen lukker');
     await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(150); ok((await s()).menu, 'Mudderdyr: knap 1 åbner menuen');

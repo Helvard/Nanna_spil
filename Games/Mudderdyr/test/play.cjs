@@ -85,6 +85,29 @@ const errs = [];
       const i = await info(p); ok(i.retries === 1 && i.sheets === 5 && i.drops === 13 && !i.run, 'omkamp giver rene lagner og 6 dråber');
       await p.keyboard.press('ArrowRight'); await p.waitForTimeout(50);
     },
+    async () => {   // hånden snapper, og et klik tæt på tæller
+      const p = await open('', { stars: [3, 0, 0, 0, 0, 0], found: ['pig'] });
+      const hand = async () => { await p.waitForTimeout(160); return p.evaluate(() => { const r = document.getElementById('controller-haand')?.getBoundingClientRect(); return r ? [Math.round(r.x + 28), Math.round(r.y + 6)] : null; }); };
+      const is = async (x, y, m) => { const h = await hand(); ok(h && Math.abs(h[0] - x) < 2 && Math.abs(h[1] - y) < 2, `${m} ${h}`); };
+      await p.mouse.move(500, 420); await is(500, 420, 'langt fra alt følger hånden musen');
+      await p.mouse.move(300, 230); await is(262, 189, 'på kortet snapper den til bane 2');
+      await p.mouse.move(90, 90); await is(45, 55, 'og til de gemte spil');
+      await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(150); ok(await p.evaluate(() => gemteSpil.aaben), 'klik tæt på åbner dem');
+      await p.mouse.move(500, 300); await p.waitForTimeout(100); ok(await hand() === null, 'dér er det den almindelige hånd'); await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+      await p.mouse.move(150, 330); await p.mouse.down(); await p.mouse.up();
+      await p.waitForFunction(() => mudderdyr.scene.isActive('Play')); await p.waitForTimeout(500);
+      await p.mouse.move(405, 270); await is(370, 247, 'i banen snapper den til pladsen'); ok((await info(p)).cur === 2, 'og pladsen er valgt'); await shot(p, 'snap');
+      await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(250); ok((await info(p)).menu, 'klik ved siden af åbner menuen');
+      const c = await p.evaluate(() => { const m = mudderdyr.scene.getScene('Play').menu; return [m.cards[0].x, m.cards[0].y]; });
+      await p.mouse.move(c[0] - 20, c[1] - 100); await is(c[0], c[1] + 70, 'over kortet peger hånden på det'); await shot(p, 'snap-kort');
+      await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(250); ok((await info(p)).towers === 1, 'og klikket køber');
+      await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(250); const n = await info(p); ok(n.towers === 1, 'et klik mere køber ikke igen');
+      if (n.menu) { await p.keyboard.press('Escape'); await p.waitForTimeout(100); }
+      await p.evaluate(() => { const g = mudderdyr.scene.getScene('Play'); g.sim.startWave(); g.sim.queue.length = 1; for (let i = 0; i < 60; i++) g.sim.step(1 / 30); g.drain(); });
+      const a = await p.evaluate(() => { const x = mudderdyr.scene.getScene('Play').sim.animals[0]; return [x.x, x.y, x.hp]; });
+      await p.mouse.move(a[0], a[1] - 20); await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(60);
+      ok(await p.evaluate(() => mudderdyr.scene.getScene('Play').sim.animals[0].hp) < a[2], 'klik på et dyr plasker stadig');
+    },
   ];
   const only = process.argv[3]; if (only) jobs = only.split(",").map((i) => jobs[i]);   // fx 8,9 kører kun de to
   const work = async () => { while (jobs.length) { const j = jobs.shift(); await j().catch((e) => errs.push(String(e))); } };

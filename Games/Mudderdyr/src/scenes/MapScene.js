@@ -1,5 +1,5 @@
 import { W, H, LEVELS, ANIMALS } from '../data.js';
-import { ground, img, num, k, setupCamera, towards, onKeys, okHint, Bits, watchSpeed } from '../ui.js';
+import { ground, img, num, k, setupCamera, towards, onKeys, okHint, Bits, watchSpeed, snapTo } from '../ui.js';
 import { THEMES, baseGround, drawRoads, DECO, rng } from '../ground.js';
 import { makePath } from '../path.js';
 import { ANIMAL_LIST } from '../art.js';
@@ -44,30 +44,24 @@ export default class MapScene extends Phaser.Scene {
 
     this.nodes = NODES.map(([x, y], i) => {
       const on = i <= this.open;
-      const s = img(this, x, y, on ? 'node' : 'nodeOff', 1, 10).setInteractive({ useHandCursor: on });
+      const s = img(this, x, y, on ? 'node' : 'nodeOff', 1, 10);
       if (on) {
         num(this, x, y - 3, i + 1, 34, 11);
         for (let j = 0; j < 3; j++) img(this, x + (j - 1) * 24, y + 49 - (j === 1 ? -4 : 0), save.stars[i] > j ? 'starSmall' : 'starSmallEmpty', 1, 12);
       } else img(this, x, y - 4, 'lock', 1, 11);
-      const n = { x, y, i, on, s };
-      s.on('pointerover', () => { if (on && this.cur !== n) this.go(n); });
-      s.on('pointerdown', () => { if (on) { this.go(n); this.ok(); } else play('no'); });
-      return n;
+      return { x, y, i, on, s };
     });
 
     this.pets = ANIMAL_LIST.map((a, i) => {
       const x = 62 + i * 69.5, y = 560, have = save.found.includes(a);
       img(this, x, y + 4, 'shadow', 0.7, 499);
       const base = (ANIMALS[a].secret ? (have ? 0.86 : 0.72) : 0.8) / ANIMALS[a].size;
-      const s = img(this, x, y, a + (have ? 0 : 3), base, 500).setOrigin(0.5, 0.92).setInteractive();
+      const s = img(this, x, y, a + (have ? 0 : 3), base, 500).setOrigin(0.5, 0.92);
       if (!have) { s.setTintFill(0x9fc46f); num(this, x, y - 28, '?', 26, 501, '#5d8038'); }
-      const p = { s, y, hop: 0, phase: i * 1.7, have, base };
-      s.on('pointerdown', () => { if (have) { p.hop = 1; play('giggle'); this.bits.burst('heart', x, y - 40, 4, { speed: 60, g: -40 }); } else play('no'); });
-      return p;
+      return { s, x, y, hop: 0, phase: i * 1.7, have, base };
     });
 
-    this.sound_ = img(this, W - 40, 40, save.mute ? 'mute' : 'sound', 1, 2000).setInteractive({ useHandCursor: true });
-    this.sound_.on('pointerdown', () => this.mute());
+    this.sound_ = img(this, W - 40, 40, save.mute ? 'mute' : 'sound', 1, 2000);
     this.focus = img(this, 0, 0, 'focus', 1, 20);
     this.hint = img(this, 0, 0, okHint(), 0.8, 21);
     this.bits = new Bits(this, 30);
@@ -80,7 +74,18 @@ export default class MapScene extends Phaser.Scene {
       },
       ok: () => this.ok(), back: () => false, mute: () => this.mute(), fun: () => this.fun(),
     });
+    const targets = [
+      { id: 'lyd', x: W - 40, y: 40, r: 60, hy: 10, down: () => this.mute() },
+      ...(window.gemteSpil?.klar ? [{ id: 'gemte', x: 45, y: 45, r: 70, hy: 10, down: () => window.gemteSpil.aabn() }] : []),
+      ...this.nodes.map((n) => ({ id: n, x: n.x, y: n.y, r: n.on ? 85 : 45, hy: 14, over: () => { if (n.on && this.cur !== n) this.go(n); }, down: () => { if (n.on) { this.go(n, true); this.ok(); } else play('no'); } })),
+      ...this.pets.map((p) => ({ id: p, x: p.x, y: p.y - 28, r: 45, hy: 8, down: () => this.pet(p) })),
+    ];
+    snapTo(this, () => targets);
     startMusic();
+  }
+  pet(p) {
+    if (!p.have) return play('no');
+    p.hop = 1; play('giggle'); this.bits.burst('heart', p.x, p.y - 40, 4, { speed: 60, g: -40 });
   }
   fun() {                                     // joystick-klik: alle de rene dyr hopper
     play('giggle');
