@@ -1,12 +1,18 @@
-import Car, { CAR_SCALE } from '../objects/Car.js';
-import { PEOPLE, CAR_COLORS } from './BootScene.js';
+import Car from '../objects/Car.js';
+import { PEOPLE } from '../art/people.js';
+import { CAR_COLORS as COLORS, ITEMS } from '../art/things.js';
 import { HOME_DECOS, SIGNS } from '../systems/town.js';
-import { ITEMS } from '../systems/purposeArt.js';
+import { setupCamera, TOWN_ZOOM } from '../systems/view.js';
 import { buildTown, isMudColumn, TILE, MAP_W, MAP_H, DARK_Y0 } from '../systems/town.js';
 import { loadSave, saveGame } from '../systems/save.js';
 import { initSfx, sfx } from '../systems/sfx.js';
 import { Effects } from '../systems/effects.js';
 import { Critters } from '../systems/critters.js';
+
+// Bilens farver, i den rækkefølge malerværkstedet tilbyder dem.
+const CAR_COLORS = Object.keys(COLORS);
+// De ting, der spises ved målet. Resten holder personen stolt op.
+const EAT = ['ice', 'cake', 'bread', 'carrot'];
 
 // Hvor hver person bor.
 const HOMES = {
@@ -25,14 +31,6 @@ export const UPGRADES = {
 const UPGRADE_ORDER = ['wheels', 'trailer', 'lights'];
 // Når alt er købt, kan bilen males i en ny farve. Det giver hjerterne en ny mening.
 const PAINT_PRICE = 2;
-
-// Store ting, der kun kan fragtes på traileren: tekstur + evt. udsnit.
-export const CARGO = {
-  fridge: { key: 'cargo_fridge' },
-  sofa: { key: 'cargo_sofa' },
-  crate: { key: 'houses', frame: 'crate' },
-  barrel: { key: 'houses', frame: 'barrel' },
-};
 
 // Opgaverne kommer i denne rækkefølge og starter forfra efter den sidste.
 // Hver opgave er sin egen lille historie: en person kører hjemmefra hen efter noget
@@ -66,8 +64,8 @@ const TASKS = [
 // En person starter altid hjemme.
 for (const t of TASKS) if (t.who) t.from = HOMES[t.who];
 
-const STOP_RADIUS = 24;
-const DECO_PRICE = 2; // hvor tæt bilen skal holde på ringens midte
+const STOP_RADIUS = 24; // hvor tæt bilen skal holde på ringens midte
+const DECO_PRICE = 2;
 
 export default class TownScene extends Phaser.Scene {
   constructor() {
@@ -93,8 +91,7 @@ export default class TownScene extends Phaser.Scene {
       if (hard) {
         sfx.bump();
         // Bilen klemmes lidt sammen, som en blød legetøjsbil.
-        const s = CAR_SCALE;
-        this.tweens.add({ targets: this.car, scaleX: s * 1.15, scaleY: s * 0.85, duration: 80, yoyo: true, onComplete: () => this.car.setScale(s) });
+        this.tweens.add({ targets: this.car, scaleX: 0.85, scaleY: 1.15, duration: 80, yoyo: true, onComplete: () => this.car.setScale(1) });
       }
       if (wall.tree) this.critters.shakeTree(wall.tree);
       this.lastBump = this.time.now;
@@ -109,24 +106,22 @@ export default class TownScene extends Phaser.Scene {
     for (const u of UPGRADE_ORDER) if (this.save[u]) this.installUpgrade(u, false);
     this.car.setColor(this.save.color);
 
-    const cam = this.cameras.main;
+    const cam = setupCamera(this, TOWN_ZOOM);
     cam.setBounds(0, 0, worldW, worldH);
-    cam.setZoom(2);
     cam.startFollow(this.car, true, 0.12, 0.12);
-    cam.setRoundPixels(true);
 
     // Pil ved bilen, der viser vej.
-    this.arrow = this.add.image(0, 0, 'arrow').setDepth(6000).setVisible(false);
+    this.arrow = this.add.image(0, 0, 'art', 'arrow').setScale(0.9).setDepth(6000).setVisible(false);
     // Ring på jorden ved stedet, hvor bilen skal holde.
-    this.ring = this.add.image(0, 0, 'ring').setDepth(1).setVisible(false);
+    this.ring = this.add.image(0, 0, 'art', 'ring').setDepth(1).setVisible(false);
     this.tweens.add({ targets: this.ring, scale: 1.12, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     // Hjerte over målet.
-    this.goalHeart = this.add.image(0, 0, 'heart', 4).setDepth(6000).setVisible(false);
+    this.goalHeart = this.add.image(0, 0, 'art', 'heart').setDepth(6000).setVisible(false);
     this.tweens.add({ targets: this.goalHeart, y: '-=3', duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
 
     // Det, garagen sælger nu, svæver og drejer over garagen.
     const g = this.places.garage;
-    this.garageIcon = this.add.image(g.door.x, g.top - 8, 'wheel_icon').setScale(0.6).setDepth(6000);
+    this.garageIcon = this.add.image(g.door.x + 16, g.top - 8, 'art', 'wheel_icon').setScale(0.75).setDepth(6000);
     this.tweens.add({ targets: this.garageIcon, y: '-=3', duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     this.updateGarageIcon();
 
@@ -136,7 +131,7 @@ export default class TownScene extends Phaser.Scene {
 
     // Hendes eget hus: et hjerte over taget, og den pynt, hun allerede har købt.
     const home = this.places.myHome;
-    const homeHeart = this.add.image(home.door.x, home.top - 4, 'heart', 4).setDepth(6000);
+    const homeHeart = this.add.image(home.door.x, home.top - 6, 'art', 'heart').setDepth(6000);
     this.tweens.add({ targets: homeHeart, scale: 1.25, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     for (let i = 0; i < Math.min(this.save.deco, HOME_DECOS.length); i++) this.placeDeco(i, false);
 
@@ -145,20 +140,20 @@ export default class TownScene extends Phaser.Scene {
     // Personerne står ved deres dør derhjemme.
     this.people = {};
     for (const who of PEOPLE) {
-      const sprite = this.add.sprite(0, 0, `char_${who}`, 0).setOrigin(0.5, 1);
-      const shadow = this.add.image(0, 0, 'shadow').setAlpha(0.6);
+      const sprite = this.add.sprite(0, 0, 'art', who);
+      const shadow = this.add.image(0, 0, 'art', 'person_shadow');
       this.people[who] = { sprite, shadow };
       this.placePerson(who, HOMES[who]);
     }
     // Den ting, personen kommer ud med ved målet (is, bog ...).
-    this.heldItem = this.add.image(0, 0, 'item_ice').setVisible(false);
+    this.heldItem = this.add.image(0, 0, 'art', 'item_ice').setVisible(false);
     // Bjørneungen ved hulen vipper lidt, og en fisk springer i søen en gang imellem.
     this.bear = town.bear;
     this.tweens.add({ targets: this.bear, angle: { from: -6, to: 6 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     this.pond = town.pond;
     this.time.addEvent({ delay: 3500, loop: true, callback: () => this.fishJump() });
     // Den store ting, der venter ved døren på en fragt-opgave.
-    this.cargoItem = this.add.image(0, 0, 'cargo_fridge').setOrigin(0.5, 1).setVisible(false);
+    this.cargoItem = this.add.image(0, 0, 'art', 'cargo_fridge').setVisible(false);
 
     // Mellemrum eller Enter: tag opgaven, eller køb i garagen.
     // Holder hun ved garagen og har råd, køber hun; ellers tager hun opgaven.
@@ -203,15 +198,14 @@ export default class TownScene extends Phaser.Scene {
     // Små forskydninger, så to personer ved samme dør ikke står oven i hinanden.
     const dx = (PEOPLE.indexOf(who) - 1.5) * 4;
     sprite.anims.stop();
-    sprite.setTexture(`char_${who}`, 0).setPosition(door.x + dx, door.y + 2)
+    sprite.setFrame(who).setPosition(door.x + dx, door.y + 2)
       .setVisible(true).setAlpha(1).setScale(1).setAngle(0).setDepth(door.y + 2);
     shadow.setPosition(door.x + dx, door.y + 1).setVisible(true).setDepth(door.y + 1);
   }
 
   showCargoAt(name, placeName) {
-    const c = CARGO[name];
     const door = this.places[placeName].door;
-    this.cargoItem.setTexture(c.key, c.frame).setPosition(door.x + 14, door.y + 3)
+    this.cargoItem.setFrame(`cargo_${name}`).setPosition(door.x + 14, door.y + 3)
       .setVisible(true).setAlpha(1).setScale(1).setAngle(0).setDepth(door.y + 3);
   }
 
@@ -228,7 +222,7 @@ export default class TownScene extends Phaser.Scene {
 
   // Pris og ikon for det, garagen sælger.
   offerFor(name) {
-    if (name === 'paint') return { price: PAINT_PRICE, icon: `car_icon_${this.nextColor()}` };
+    if (name === 'paint') return { price: PAINT_PRICE, icon: `car_${this.nextColor()}` };
     return UPGRADES[name];
   }
 
@@ -238,7 +232,7 @@ export default class TownScene extends Phaser.Scene {
 
   updateGarageIcon() {
     const next = this.nextUpgrade();
-    this.garageIcon.setTexture(this.offerFor(next).icon);
+    this.garageIcon.setFrame(this.offerFor(next).icon);
     // Maling vises kun, når hun har råd, så den ikke lokker hele tiden.
     this.garageIcon.setVisible(next !== 'paint' || this.save.hearts >= PAINT_PRICE);
   }
@@ -275,13 +269,13 @@ export default class TownScene extends Phaser.Scene {
   // Den, der venter, får en tankeboble med billedet af stedet, de gerne vil hen, og vinker.
   showWish(task) {
     const target = task.cargo ? this.cargoItem : this.people[task.who].sprite;
-    const pic = this.add.image(0, -2, `sign_${task.to}`).setScale(0.4);
-    const bubble = this.add.image(0, 0, 'bubble').setScale(1.1);
-    this.wish = this.add.container(target.x, target.y - target.displayHeight - 14, [bubble, pic]).setDepth(5200).setScale(0);
+    const pic = this.add.image(0, -2, 'art', `sign_${task.to}`).setScale(0.95);
+    const bubble = this.add.image(0, 0, 'art', 'bubble').setScale(1.25);
+    this.wish = this.add.container(target.x, target.y - target.displayHeight - 16, [bubble, pic]).setDepth(5200).setScale(0);
     this.tweens.add({ targets: this.wish, scale: 1, duration: 300, ease: 'Back.Out' });
     this.wishBob = this.tweens.add({ targets: this.wish, y: this.wish.y - 3, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut', delay: 300 });
     if (!task.cargo) {
-      target.setAngle(-8);
+      target.setFrame(`${task.who}_wave`).setAngle(-8);
       this.waveTween = this.tweens.add({ targets: target, angle: 8, duration: 260, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     }
   }
@@ -290,7 +284,7 @@ export default class TownScene extends Phaser.Scene {
     if (this.waveTween) {
       this.waveTween.stop();
       this.waveTween = null;
-      if (this.task.who) this.people[this.task.who].sprite.setAngle(0);
+      if (this.task.who) this.people[this.task.who].sprite.setFrame(this.task.who).setAngle(0);
     }
     if (!this.wish) return;
     const w = this.wish;
@@ -302,7 +296,7 @@ export default class TownScene extends Phaser.Scene {
   // Små hjerter, der stiger op fra en glad person.
   happyHearts(x, y) {
     for (let i = 0; i < 3; i++) {
-      const h = this.add.image(x + (i - 1) * 6, y, 'heart', 4).setScale(0.5).setDepth(5200);
+      const h = this.add.image(x + (i - 1) * 8, y, 'art', 'heart').setScale(0.5).setDepth(5200);
       this.tweens.add({
         targets: h, y: y - 24 - i * 4, alpha: 0, duration: 900, delay: i * 150, ease: 'Sine.Out',
         onComplete: () => h.destroy(),
@@ -353,7 +347,7 @@ export default class TownScene extends Phaser.Scene {
         ease: 'Quad.InOut',
         onComplete: () => {
           this.cargoItem.setVisible(false);
-          this.car.setCargo(CARGO[this.task.cargo]);
+          this.car.setCargo(this.task.cargo);
           sfx.pickup();
           this.afterPickup();
         },
@@ -373,7 +367,7 @@ export default class TownScene extends Phaser.Scene {
       duration: 450,
       onComplete: () => {
         sprite.anims.stop();
-        sprite.setFrame(0).setDepth(this.car.y + 20);
+        sprite.setFrame(`${who}_cheer`).setDepth(this.car.y + 20);
         sfx.hop();
         this.tweens.add({ targets: sprite, y: this.car.y - 12, duration: 180, ease: 'Quad.Out' });
         this.tweens.add({
@@ -386,7 +380,7 @@ export default class TownScene extends Phaser.Scene {
           ease: 'Quad.In',
           onComplete: () => {
             sprite.setVisible(false);
-            this.tweens.add({ targets: this.car, scaleY: CAR_SCALE * 0.88, duration: 80, yoyo: true, onComplete: () => this.car.setScale(CAR_SCALE) });
+            this.tweens.add({ targets: this.car, scale: 1.08, duration: 80, yoyo: true, onComplete: () => this.car.setScale(1) });
             sfx.pickup();
             this.revealPurpose(who);
           },
@@ -405,9 +399,9 @@ export default class TownScene extends Phaser.Scene {
   revealPurpose(who) {
     const item = this.itemFor(this.task);
     const x = this.car.x;
-    const y = this.car.y - 40;
-    const bubble = this.add.image(0, 0, 'bubble').setScale(1.4);
-    const pic = this.add.image(0, -3, `item_${item}`).setScale(1.2);
+    const y = this.car.y - 42;
+    const bubble = this.add.image(0, 0, 'art', 'bubble').setScale(1.4);
+    const pic = this.add.image(0, -2, 'art', `item_${item}`).setScale(1.2);
     const big = this.add.container(x, y, [bubble, pic]).setDepth(6000).setScale(0);
     sfx.offer();
     this.tweens.add({ targets: big, scale: 1, duration: 350, ease: 'Back.Out' });
@@ -432,7 +426,7 @@ export default class TownScene extends Phaser.Scene {
 
   fishJump() {
     const p = this.pond;
-    const fish = this.add.image(p.x + Phaser.Math.Between(-14, 14), p.y + 4, 'item_fish').setScale(0.6).setDepth(-3);
+    const fish = this.add.image(p.x + Phaser.Math.Between(-14, 14), p.y + 4, 'art', 'item_fish').setScale(0.6).setDepth(-3);
     this.tweens.add({ targets: fish, y: p.y - 10, angle: -60, duration: 350, ease: 'Quad.Out', yoyo: true, onComplete: () => fish.destroy() });
   }
 
@@ -446,8 +440,7 @@ export default class TownScene extends Phaser.Scene {
       // Tingen hopper ned fra traileren og ind ad døren.
       const spot = this.car.trailerSpot();
       this.car.setCargo(null);
-      const c = CARGO[cargo];
-      this.cargoItem.setTexture(c.key, c.frame).setPosition(spot.x, spot.y + 4).setVisible(true)
+      this.cargoItem.setFrame(`cargo_${cargo}`).setPosition(spot.x, spot.y + 4).setVisible(true)
         .setAlpha(1).setScale(1).setDepth(6000);
       this.tweens.add({
         targets: this.cargoItem,
@@ -481,7 +474,7 @@ export default class TownScene extends Phaser.Scene {
         this.time.delayedCall(900, () => {
           // De kommer ud og stiller sig ved siden af døren, så bilen ikke skjuler dem.
           const sx = door.x - 18;
-          sprite.setTexture(`char_${who}`, 0).setPosition(sx, door.y + 2).setDepth(door.y + 2);
+          sprite.setFrame(who).setPosition(sx, door.y + 2).setDepth(door.y + 2);
           shadow.setPosition(sx, door.y + 1).setVisible(true).setDepth(door.y + 1);
           this.tweens.add({ targets: sprite, alpha: 1, duration: 200 });
           this.useItem(who, item, () => {
@@ -498,7 +491,7 @@ export default class TownScene extends Phaser.Scene {
   // Skiltet hopper, når nogen går ind (eller en ting kommer frem).
   shakeSign(place) {
     const { sign, img } = this.places[place];
-    if (sign) this.tweens.add({ targets: sign, scale: 0.65, duration: 120, yoyo: true, repeat: 1 });
+    if (sign) this.tweens.add({ targets: sign, scale: 1.3, duration: 120, yoyo: true, repeat: 1 });
     else this.tweens.add({ targets: img, scaleY: 1.06, duration: 120, yoyo: true, repeat: 1 });
   }
 
@@ -507,17 +500,18 @@ export default class TownScene extends Phaser.Scene {
     const { sprite } = this.people[who];
     const held = this.heldItem;
     const hx = sprite.x;
-    const hy = sprite.y - 20;
-    held.setTexture(`item_${item}`).setPosition(hx, hy).setScale(0).setAngle(0).setAlpha(1).setVisible(true).setDepth(sprite.depth + 1);
+    const hy = sprite.y - 30;
+    sprite.setFrame(`${who}_cheer`);
+    held.setFrame(`item_${item}`).setPosition(hx, hy).setScale(0).setAngle(0).setAlpha(1).setVisible(true).setDepth(sprite.depth + 1);
     this.tweens.add({ targets: held, scale: 1, y: hy - 4, duration: 300, ease: 'Back.Out' });
-    if (ITEMS[item].act === 'eat') {
+    if (EAT.includes(item)) {
       for (let i = 1; i <= 3; i++) {
         this.time.delayedCall(350 + i * 450, () => {
           sfx.bite();
           held.setScale(1 - i * 0.28);
           this.tweens.add({ targets: sprite, y: sprite.y - 2, duration: 80, yoyo: true });
           for (let k = 0; k < 3; k++) {
-            const crumb = this.add.rectangle(hx + Phaser.Math.Between(-5, 5), hy, 1.5, 1.5, 0xf4e6c8).setDepth(held.depth);
+            const crumb = this.add.image(hx + Phaser.Math.Between(-5, 5), hy, 'art', 'crumb').setDepth(held.depth);
             this.tweens.add({ targets: crumb, y: crumb.y + Phaser.Math.Between(8, 16), x: crumb.x + Phaser.Math.Between(-6, 6), alpha: 0, duration: 400, onComplete: () => crumb.destroy() });
           }
         });
@@ -549,7 +543,7 @@ export default class TownScene extends Phaser.Scene {
     this.shakeSign(place);
     const item = SIGNS[place];
     if (!ITEMS[item]) return;
-    const pop = this.add.image(door.x, door.y - 8, `item_${item}`).setDepth(6000).setScale(0);
+    const pop = this.add.image(door.x, door.y - 8, 'art', `item_${item}`).setDepth(6000).setScale(0);
     this.tweens.add({ targets: pop, scale: 1.4, y: door.y - 30, duration: 500, ease: 'Back.Out' });
     this.tweens.add({ targets: pop, alpha: 0, delay: 1400, duration: 300, onComplete: () => pop.destroy() });
   }
@@ -562,7 +556,7 @@ export default class TownScene extends Phaser.Scene {
       alpha: 0,
       duration: 300,
       onComplete: () => {
-        shadow.setAlpha(0.6);
+        shadow.setAlpha(1);
         this.placePerson(who, HOMES[who]);
         sprite.setAlpha(0);
         this.tweens.add({ targets: sprite, alpha: 1, duration: 300 });
@@ -573,7 +567,11 @@ export default class TownScene extends Phaser.Scene {
   // Personen hopper glad, når hun er kommet frem.
   cheer(who) {
     const { sprite } = this.people[who];
-    this.tweens.add({ targets: sprite, y: sprite.y - 5, duration: 140, yoyo: true, repeat: 2, ease: 'Quad.Out' });
+    sprite.setFrame(`${who}_cheer`);
+    this.tweens.add({
+      targets: sprite, y: sprite.y - 6, duration: 140, yoyo: true, repeat: 2, ease: 'Quad.Out',
+      onComplete: () => { if (sprite.frame.name === `${who}_cheer`) sprite.setFrame(who); },
+    });
   }
 
   giveHeart() {
@@ -609,8 +607,8 @@ export default class TownScene extends Phaser.Scene {
   // --- Hendes eget hus ---
 
   placeDeco(i, withShow) {
-    for (const [key, frame, x, y] of HOME_DECOS[i]) {
-      const img = this.add.image(x, y, key, frame).setOrigin(0.5, 1).setDepth(y);
+    for (const [name, x, y] of HOME_DECOS[i]) {
+      const img = this.add.image(x, y, 'art', name).setDepth(y);
       if (withShow) {
         img.setScale(0);
         this.tweens.add({ targets: img, scale: 1, duration: 400, ease: 'Back.Out' });
@@ -629,8 +627,7 @@ export default class TownScene extends Phaser.Scene {
       && next < HOME_DECOS.length && this.save.hearts >= DECO_PRICE;
     if (open && !this.atHome) {
       this.atHome = true;
-      const [key, frame] = HOME_DECOS[next][0];
-      this.events.emit('garage-open', { hearts: this.save.hearts, price: DECO_PRICE, icon: key, frame });
+      this.events.emit('garage-open', { hearts: this.save.hearts, price: DECO_PRICE, icon: HOME_DECOS[next][0][0] });
     } else if (!open && this.atHome) {
       this.atHome = false;
       this.events.emit('garage-close');
@@ -722,7 +719,7 @@ export default class TownScene extends Phaser.Scene {
     sfx.splash();
     this.cameras.main.shake(100, 0.003);
     for (let i = 0; i < 6; i++) {
-      const dot = this.add.circle(this.car.x + 8, this.car.y, 2, 0x5a4636).setDepth(6000);
+      const dot = this.add.image(this.car.x + 12, this.car.y, 'art', 'puff').setTint(0x7a5233).setDepth(6000);
       this.tweens.add({
         targets: dot,
         x: dot.x + Phaser.Math.Between(-4, 14),
@@ -757,7 +754,8 @@ export default class TownScene extends Phaser.Scene {
     this.glow = this.make.image({ key: 'glow', add: false });
     // Ildfluer, der blinker i mørket.
     for (let i = 0; i < 40; i++) {
-      const f = this.add.circle(Phaser.Math.Between(16, w - 16), Phaser.Math.Between(top + 16, top + h - 8), 1, 0xfff27a)
+      const f = this.add.image(Phaser.Math.Between(16, w - 16), Phaser.Math.Between(top + 16, top + h - 8), 'art', 'puff')
+        .setTint(0xfff27a).setScale(0.4)
         .setDepth(4950).setAlpha(0);
       this.tweens.add({
         targets: f, alpha: 1, duration: 600, yoyo: true, repeat: -1,
@@ -772,7 +770,7 @@ export default class TownScene extends Phaser.Scene {
     const cam = this.cameras.main.worldView;
     if (cam.bottom < top) return; // mørket er ikke på skærmen
     this.dark.clear();
-    this.dark.fill(0x0a0f24, 0.78);
+    this.dark.fill(0x1c2254, 0.72);
     // Lamper ved husene i skoven.
     for (const name of ['cabin', 'den']) {
       const d = this.places[name].door;
@@ -790,7 +788,7 @@ export default class TownScene extends Phaser.Scene {
     if (this.time.now - (this.lastDarkHit || 0) < 800) return;
     this.lastDarkHit = this.time.now;
     sfx.no();
-    const icon = this.add.image(this.car.x, this.car.y - 22, 'lights_icon').setDepth(6000);
+    const icon = this.add.image(this.car.x, this.car.y - 26, 'art', 'lights_icon').setDepth(6000);
     this.tweens.add({ targets: icon, y: icon.y - 8, alpha: 0, delay: 500, duration: 500, onComplete: () => icon.destroy() });
   }
 
@@ -856,8 +854,8 @@ export default class TownScene extends Phaser.Scene {
       // Pilen svæver lidt foran bilen og peger mod målet. Tæt på er ringen nok.
       const ang = Phaser.Math.Angle.Between(this.car.x, this.car.y, target.x, target.y);
       this.arrow
-        .setVisible(dist > 48)
-        .setPosition(Math.round(this.car.x + Math.cos(ang) * 26), Math.round(this.car.y + Math.sin(ang) * 26))
+        .setVisible(dist > 54)
+        .setPosition(this.car.x + Math.cos(ang) * 34, this.car.y + Math.sin(ang) * 34)
         .setRotation(ang);
     } else {
       this.arrow.setVisible(false);

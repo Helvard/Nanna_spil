@@ -18,8 +18,8 @@ export class Critters {
       const c = this.scene.add.image(
         Phaser.Math.Between(area.x, area.x + area.w),
         Phaser.Math.Between(area.y, area.y + area.h),
-        'chicken0',
-      ).setOrigin(0.5, 1);
+        'art', 'chicken0',
+      );
       c.area = area;
       c.nextMove = 0;
       c.scared = 0;
@@ -30,7 +30,7 @@ export class Critters {
   // Små fugle, der sidder på vejen og flyver, når bilen kommer.
   addBirds(spots) {
     for (const [x, y] of spots) {
-      const b = this.scene.add.image(x, y, 'bird0').setScale(1.4).setDepth(y);
+      const b = this.scene.add.image(x, y, 'art', 'bird0').setDepth(y);
       b.home = { x, y };
       b.flying = false;
       this.birds.push(b);
@@ -42,7 +42,7 @@ export class Critters {
       const d = Phaser.Math.Distance.Between(c.x, c.y, car.x, car.y);
       // Gå-animation: skift mellem to billeder, mens hønen bevæger sig.
       const moving = this.scene.tweens.isTweening(c);
-      c.setTexture(moving && Math.floor(time / 120) % 2 ? 'chicken1' : 'chicken0');
+      c.setFrame(moving && Math.floor(time / 120) % 2 ? 'chicken1' : 'chicken0');
       c.setDepth(c.y);
       if (d < SCARE && time > c.scared) {
         // Løb væk fra bilen og kagl.
@@ -78,7 +78,7 @@ export class Critters {
     const dir = Math.random() < 0.5 ? -1 : 1;
     b.setFlipX(dir < 0).setDepth(6000);
     const flap = this.scene.time.addEvent({
-      delay: 90, loop: true, callback: () => b.setTexture(b.texture.key === 'bird0' ? 'bird1' : 'bird0'),
+      delay: 90, loop: true, callback: () => b.setFrame(b.frame.name === 'bird0' ? 'bird1' : 'bird0'),
     });
     this.scene.tweens.add({
       targets: b, x: b.x + dir * 120, y: b.y - 90, alpha: 0, duration: 1600, ease: 'Quad.In',
@@ -86,10 +86,10 @@ export class Critters {
         flap.remove();
         // Kommer tilbage senere og lander igen samme sted.
         this.scene.time.delayedCall(Phaser.Math.Between(6000, 12000), () => {
-          b.setPosition(b.home.x - dir * 60, b.home.y - 60).setTexture('bird1');
+          b.setPosition(b.home.x - dir * 60, b.home.y - 60).setFrame('bird1');
           this.scene.tweens.add({
             targets: b, x: b.home.x, y: b.home.y, alpha: 1, duration: 1200, ease: 'Quad.Out',
-            onComplete: () => { b.setTexture('bird0').setDepth(b.y); b.flying = false; },
+            onComplete: () => { b.setFrame('bird0').setDepth(b.y); b.flying = false; },
           });
         });
       },
@@ -104,9 +104,8 @@ export class Critters {
     this.scene.tweens.add({ targets: tree, angle: { from: -4, to: 4 }, duration: 70, yoyo: true, repeat: 2, onComplete: () => tree.setAngle(0) });
     sfx.rustle();
     for (let i = 0; i < 4; i++) {
-      const leaf = this.scene.add.rectangle(
-        tree.x + Phaser.Math.Between(-10, 10), tree.y - Phaser.Math.Between(18, 28), 3, 2,
-        Phaser.Utils.Array.GetRandom([0x6fae3a, 0x9cc25a, 0x4f8a2a]),
+      const leaf = this.scene.add.image(
+        tree.x + Phaser.Math.Between(-10, 10), tree.y - Phaser.Math.Between(10, 24), 'art', 'leaf',
       ).setDepth(tree.y + 1);
       this.scene.tweens.add({
         targets: leaf, y: tree.y + Phaser.Math.Between(-2, 6), x: leaf.x + Phaser.Math.Between(-8, 8),

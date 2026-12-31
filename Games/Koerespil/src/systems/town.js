@@ -3,6 +3,9 @@
 // Byen ligger til venstre. Til højre for den ligger en bred mudderpøl (kolonne 47-49),
 // som bilen kun kan komme igennem med terrænhjul. Bag mudderet ligger bondegården og bageren.
 
+import { buildGround } from '../art/ground.js';
+import { DENSITY } from './view.js';
+
 export const TILE = 16;
 export const MAP_W = 66;
 export const MAP_H = 46;
@@ -26,26 +29,27 @@ const ROADS = [
   [8, 38, 34, 2],  // skovvejen på tværs
 ];
 
-// Steder: tekstur + flise-position for husets nederste venstre hjørne (døren vender nedad mod vejen).
-// `w` er bredden i fliser, `door` (valgfri) er dørens afstand fra venstre kant i px.
+// Steder: flise-position for husets nederste venstre hjørne (døren vender nedad mod vejen).
+// `w` og `h` er bredde og højde i px i byen, `sign` er skiltets højde over jorden.
+// Selve huset er tegningen med samme navn i src/art/houses.js.
 export const PLACES = {
-  boyHome: { key: 'house_orange', tx: 8, ty: 14 },
-  princessHome: { key: 'house_red', tx: 28, ty: 14 },
-  greenHome: { key: 'house_orange2', tx: 36, ty: 14 },
-  caveHome: { key: 'house_red', tx: 9, ty: 4 },
-  shop: { key: 'shop_blue', tx: 33, ty: 24 },
-  kiosk: { tex: 'kiosk', tx: 26, ty: 24, noSign: true }, // den store is på taget er skiltet
-  cafe: { key: 'shop_green', tx: 12, ty: 24 },
-  library: { key: 'house_orange', tx: 30, ty: 4 },
-  garage: { key: 'garage', tx: 17, ty: 24 },
-  farm: { key: 'farm', tx: 53, ty: 14 },
-  bakery: { key: 'bakery', tx: 54, ty: 24, signX: 16, signY: -24 },
-  cabin: { key: 'hut_wood', tx: 12, ty: 38 },
-  myHome: { key: 'house_tan', tx: 18, ty: 4 },
-  den: { key: 'hut_straw', tx: 33, ty: 38 },
+  boyHome: { tx: 8, ty: 14, w: 64, h: 47, sign: 36 },
+  princessHome: { tx: 28, ty: 14, w: 64, h: 47, sign: 36 },
+  greenHome: { tx: 36, ty: 14, w: 64, h: 47, sign: 36 },
+  caveHome: { tx: 9, ty: 4, w: 64, h: 47, sign: 36 },
+  shop: { tx: 33, ty: 24, w: 48, h: 49, sign: 38 },
+  kiosk: { tx: 26, ty: 24, w: 48, h: 60 }, // den store is på taget er skiltet
+  cafe: { tx: 12, ty: 24, w: 64, h: 49, sign: 38 },
+  library: { tx: 30, ty: 4, w: 64, h: 47, sign: 36 },
+  garage: { tx: 17, ty: 24, w: 64, h: 65 },
+  farm: { tx: 53, ty: 14, w: 64, h: 68, sign: 38 },
+  bakery: { tx: 54, ty: 24, w: 64, h: 48, sign: 37 },
+  cabin: { tx: 12, ty: 38, w: 44, h: 44, sign: 30 },
+  myHome: { tx: 18, ty: 4, w: 64, h: 47 },
+  den: { tx: 33, ty: 38, w: 48, h: 33, sign: 25 },
 };
 
-// Skiltet på hver bygning: tingen, man kan få dér (se ITEMS i purposeArt.js),
+// Skiltet på hver bygning: tingen, man kan få dér (se ITEMS i src/art/things.js),
 // eller ansigtet på den, der bor i huset. Boblerne og opgaveskærmen viser det samme skilt,
 // så hun kan finde vej ved at matche billeder.
 export const SIGNS = {
@@ -74,43 +78,37 @@ const TREES = [
   [52, 3], [57, 2], [63, 4], [51, 9], [58, 9], [64, 10], [52, 20], [58, 19], [64, 21], [52, 28], [59, 29], [64, 28],
 ];
 
-// Pynt til hendes eget hus, købt én ting ad gangen for hjerter: [tekstur, udsnit, x, y (fod)].
+// Buske på plænerne. De rasler ligesom træerne.
+const BUSHES = [
+  [9, 19], [17, 18], [12, 9], [21, 8], [26, 10], [28, 19], [35, 20], [31, 8], [37, 8], [55, 18], [59, 6], [54, 27],
+];
+
+// Pynt til hendes eget hus, købt én ting ad gangen for hjerter: [tegning, x, y (fod)].
 export const HOME_DECOS = [
-  [['nature', 'sunflower', 280, 64], ['nature', 'sunflower', 360, 64]],
-  [['nature', 'tree_pink', 238, 58]],
-  [['nature', 'heart_flower', 266, 64], ['nature', 'heart_flower', 376, 64], ['nature', 'heart_flower', 392, 60]],
-  [['nature', 'tree_orange', 404, 54]],
-  [['nature', 'berry_bush', 268, 40], ['nature', 'berry_bush', 372, 38]],
-  [['houses', 'banner_red', 222, 62], ['houses', 'banner_green', 420, 62]],
-  [['nature', 'daisy', 232, 28], ['nature', 'daisy', 410, 24]],
+  [['sunflower', 280, 64], ['sunflower', 360, 64]],
+  [['tree_pink', 238, 58]],
+  [['heart_flower', 266, 64], ['heart_flower', 376, 64], ['heart_flower', 392, 60]],
+  [['tree_orange', 404, 54]],
+  [['berry_bush', 268, 40], ['berry_bush', 372, 38]],
+  [['banner_red', 222, 62], ['banner_green', 420, 62]],
+  [['daisy', 232, 28], ['daisy', 410, 24]],
 ];
 
 // Lidt pynt ved gården.
 const PROPS = [
-  { key: 'barrel', x: 57 * TILE + 6, y: 14 * TILE - 2 },
-  { key: 'barrel', x: 57 * TILE + 20, y: 14 * TILE - 2 },
-  { key: 'crate', x: 52 * TILE + 4, y: 14 * TILE - 2 },
+  { key: 'cargo_barrel', x: 57 * TILE + 8, y: 14 * TILE - 2 },
+  { key: 'cargo_barrel', x: 58 * TILE + 8, y: 14 * TILE - 2 },
+  { key: 'cargo_crate', x: 52 * TILE + 2, y: 14 * TILE - 2 },
 ];
 
-// Parkerede biler ved butikkerne (samme slags bil som hendes, i andre farver; vinkel 0 = fronten opad).
+// Parkerede biler ved butikkerne (samme slags bil som hendes, i andre farver; vinkel 0 = fronten mod højre).
 const PARKED = [
-  { x: 38 * TILE + 8, y: 23 * TILE - 2, color: 'purple', angle: 180 },
-  { x: 10 * TILE, y: 23 * TILE - 2, color: 'white', angle: 180 },
-  { x: 35 * TILE, y: 3 * TILE + 6, color: 'orange', angle: 0 },
+  { x: 38 * TILE + 8, y: 23 * TILE - 2, color: 'purple', angle: 90 },
+  { x: 10 * TILE, y: 23 * TILE - 2, color: 'white', angle: 90 },
+  { x: 35 * TILE, y: 3 * TILE + 6, color: 'orange', angle: -90 },
 ];
 
-// Flise-indeks i tileset_floor (22 kolonner): jordvej på græs, til autotiling.
-const F = (c, r) => r * 22 + c;
-const T = {
-  grass: F(11, 12),
-  grassDetails: [F(12, 12), F(13, 12), F(14, 12), F(15, 12)],
-  tl: F(15, 7), t: F(16, 7), tr: F(18, 7),
-  l: F(15, 8), c: F(19, 9), r: F(18, 8),
-  bl: F(15, 10), b: F(16, 10), br: F(18, 10),
-  // Indvendige hjørner, navngivet efter hvor græsset sidder.
-  inBR: F(16, 8), inBL: F(17, 8), inTR: F(16, 9), inTL: F(17, 9),
-};
-const MUD_TINT = 0x6e5a48;
+const PUDDLES = [[48, 3], [47, 9], [49, 12], [48, 19], [47, 22], [49, 27]];
 
 export function isMudColumn(tx) {
   return tx >= MUD_X0 && tx <= MUD_X1;
@@ -124,46 +122,11 @@ export function buildRoadGrid() {
   return grid;
 }
 
-// Vælger den rigtige jordflise ud fra naboerne, så kanterne og krydsene ser pæne ud.
-function dirtTile(isDirt, x, y) {
-  const R = (i, j) => i < 0 || j < 0 || i >= MAP_W || j >= MAP_H || isDirt(i, j);
-  const n = R(x, y - 1), s = R(x, y + 1), w = R(x - 1, y), e = R(x + 1, y);
-  if (!n && !w) return T.tl;
-  if (!n && !e) return T.tr;
-  if (!s && !w) return T.bl;
-  if (!s && !e) return T.br;
-  if (!n) return T.t;
-  if (!s) return T.b;
-  if (!w) return T.l;
-  if (!e) return T.r;
-  if (!R(x + 1, y + 1)) return T.inBR;
-  if (!R(x - 1, y + 1)) return T.inBL;
-  if (!R(x + 1, y - 1)) return T.inTR;
-  if (!R(x - 1, y - 1)) return T.inTL;
-  return T.c;
-}
-
 export function buildTown(scene) {
   const grid = buildRoadGrid();
-  const isDirt = (x, y) => grid[y][x] || isMudColumn(x);
-  const map = scene.make.tilemap({ tileWidth: TILE, tileHeight: TILE, width: MAP_W, height: MAP_H });
-  const tiles = map.addTilesetImage('floor', 'floor', TILE, TILE, 0, 0);
-  const layer = map.createBlankLayer('ground', tiles).setDepth(-10);
   const rnd = new Phaser.Math.RandomDataGenerator(['koerespil']);
-  for (let y = 0; y < MAP_H; y++) {
-    for (let x = 0; x < MAP_W; x++) {
-      let idx = T.grass;
-      if (isDirt(x, y)) idx = dirtTile(isDirt, x, y);
-      else if (rnd.frac() < 0.08) idx = rnd.pick(T.grassDetails);
-      const tile = layer.putTileAt(idx, x, y);
-      if (isMudColumn(x)) tile.tint = MUD_TINT;
-    }
-  }
-  // Vandpytter i mudderet.
-  for (const [x, y] of [[48, 3], [47, 9], [49, 12], [48, 19], [47, 22], [49, 27]]) {
-    scene.add.ellipse(x * TILE + 8, y * TILE + 8, 18, 9, 0x3f3428, 0.8).setDepth(-5);
-    scene.add.ellipse(x * TILE + 6, y * TILE + 7, 6, 2, 0x8a7a66, 0.8).setDepth(-5);
-  }
+  // Alt, der står på jorden: [x, y, bredde, højde]. Skyggerne tegnes med i jorden til sidst.
+  const shadows = [];
 
   const walls = scene.physics.add.staticGroup();
   const addWall = (x, y, w, h, group = walls) => {
@@ -175,41 +138,32 @@ export function buildTown(scene) {
 
   const places = {};
   for (const [name, p] of Object.entries(PLACES)) {
-    const left = p.tx * TILE;
     const bottom = p.ty * TILE;
-    const img = (p.tex ? scene.add.image(left, bottom, p.tex) : scene.add.image(left, bottom, 'houses', p.key))
-      .setOrigin(0, 1).setDepth(bottom);
+    const door = { x: p.tx * TILE + p.w / 2, y: bottom };
+    const img = scene.add.image(door.x, bottom, 'art', name).setDepth(bottom);
+    shadows.push([door.x, bottom, p.w / 2 + 3, 4.5]);
     // Den nederste del af huset blokerer; den øverste del af taget kan bilen "gemme sig" bag.
-    const blockH = Math.min(34, img.height - 10);
-    addWall(left + img.width / 2, bottom - blockH / 2 - 1, img.width - 4, blockH);
-    const door = { x: left + img.width / 2, y: bottom };
-    let sign = null;
-    if (SIGNS[name] && !p.noSign) {
-      // Skiltet hænger midt på husets front, lidt over døren.
-      const sy = bottom - Math.min(img.height, 48) + 10 + (p.signY || 0);
-      sign = scene.add.image(door.x + (p.signX || 0), sy, `sign_${name}`).setScale(0.5).setDepth(bottom + 1);
-    }
-    places[name] = { img, door, sign, top: bottom - img.height };
+    const blockH = Math.min(34, p.h - 10);
+    addWall(door.x, bottom - blockH / 2 - 1, p.w - 4, blockH);
+    const sign = p.sign ? scene.add.image(door.x, bottom - p.sign, 'art', `sign_${name}`).setDepth(bottom + 1) : null;
+    places[name] = { img, door, sign, top: bottom - p.h };
   }
 
   // En lille sø ved hytten (dér fisker man) og en bjørneunge ved hulen (den elsker honning).
   const pond = { x: 8 * TILE, y: 35 * TILE, w: 56, h: 30 };
-  scene.add.ellipse(pond.x, pond.y + 2, pond.w + 6, pond.h + 6, 0x3a2a30).setDepth(-4);
-  scene.add.ellipse(pond.x, pond.y + 2, pond.w + 2, pond.h + 2, 0x6a8a4a).setDepth(-4);
-  scene.add.ellipse(pond.x, pond.y + 3, pond.w - 4, pond.h - 4, 0x2f6fa8).setDepth(-4);
-  scene.add.ellipse(pond.x - 8, pond.y - 2, 14, 3, 0x7fc0e8).setDepth(-4);
-  scene.add.ellipse(pond.x + 10, pond.y + 7, 10, 2, 0x7fc0e8).setDepth(-4);
   addWall(pond.x, pond.y + 3, pond.w - 8, pond.h - 8);
   const denP = PLACES.den;
-  const bear = scene.add.image(denP.tx * TILE - 6, denP.ty * TILE - 2, 'bear').setOrigin(0.5, 1).setDepth(denP.ty * TILE);
+  const bear = scene.add.image(denP.tx * TILE - 6, denP.ty * TILE - 2, 'art', 'bear').setDepth(denP.ty * TILE);
 
   const addTree = (tx, ty, frame) => {
     const x = tx * TILE + 8;
     const y = ty * TILE;
-    const img = scene.add.image(x, y, 'nature', frame).setOrigin(0.5, 1).setDepth(y);
+    const img = scene.add.image(x, y, 'art', frame).setDepth(y);
     addWall(x, y - 5, 14, 8).tree = img;
+    shadows.push([x, y, frame === 'bush' ? 9 : 12, 3.6]);
   };
   for (const [tx, ty] of TREES) addTree(tx, ty, 'tree_round');
+  for (const [tx, ty] of BUSHES) addTree(tx, ty, 'bush');
 
   // Skoven: mange grantræer, men ikke på vejene, foran husene eller i mudderet.
   const free = (tx, ty) => {
@@ -230,15 +184,26 @@ export function buildTown(scene) {
   }
 
   for (const c of PARKED) {
-    const key = `parked_${c.color}`;
-    scene.add.image(c.x + 2, c.y + 2, key).setScale(1 / 8).setAngle(c.angle).setTint(0x000000).setAlpha(0.35).setDepth(c.y + 7);
-    scene.add.image(c.x, c.y, key).setScale(1 / 8).setAngle(c.angle).setDepth(c.y + 8);
+    scene.add.image(c.x, c.y, 'art', `car_${c.color}`).setAngle(c.angle).setDepth(c.y + 8);
+    shadows.push([c.x + 1, c.y + 2, 15, 19]);
     addWall(c.x, c.y, 22, 30);
   }
 
   for (const p of PROPS) {
-    scene.add.image(p.x, p.y, 'houses', p.key).setOrigin(0.5, 1).setDepth(p.y);
+    scene.add.image(p.x, p.y, 'art', p.key).setDepth(p.y);
+    shadows.push([p.x, p.y, 9, 3]);
   }
+
+  // Blomster og græstotter må ikke stå på vejen, i mudderet, i søen eller oven i huse og træer.
+  const busy = (x, y) => {
+    for (const [dx, dy] of [[-8, 0], [8, 0], [0, -8], [0, 6]]) {
+      if (grid[Math.floor((y + dy) / TILE)]?.[Math.floor((x + dx) / TILE)]) return true;
+    }
+    if (x > MUD_X0 * TILE - 12 && x < (MUD_X1 + 1) * TILE + 12) return true;
+    if (Math.abs(x - pond.x) < pond.w / 2 + 12 && Math.abs(y - pond.y) < pond.h / 2 + 12) return true;
+    return shadows.some(([sx, sy, w]) => Math.abs(x - sx) < w + 5 && y < sy + 9 && y > sy - w * 1.6);
+  };
+  buildGround(scene, { grid, mud: [MUD_X0, MUD_X1], darkY: DARK_Y0, puddles: PUDDLES, pond, shadows, busy }, MAP_W * TILE, MAP_H * TILE, DENSITY);
 
   // Mudderet spærrer, indtil bilen har terrænhjul. Væggen står ved mudderets venstre kant.
   const mudWalls = scene.physics.add.staticGroup();

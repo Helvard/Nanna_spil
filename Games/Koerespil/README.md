@@ -10,14 +10,14 @@ Designdokument: https://claude.ai/artifact/SmSz2Yij9ZH97A1pDM9sMU
 ## Status
 
 - En by med ringvej og kryds, huse og træer, og til højre et mudderområde med en bondegård og et bageri
-- Bilen er en rund, blå familiebil tegnet pixel for pixel (`src/systems/carArt.js`), så den kan males i fire farver og få terrænhjul
+- Bilen er en rund, blå familiebil, der kan males i fire farver og få terrænhjul
 - Almindelig bilstyring: op = gas, ned = bremse/bak, venstre/højre drejer (rattet retter selv op)
 - Bilen kører langsommere på græs; huse og træer stopper den blødt
 - 4 faste personer, hver med sit eget hus, og 20 opgaver, der kommer i fast rækkefølge og starter forfra
 - Hver opgave har et formål. Bygningerne har skilte med det, man kan få dér (is i iskiosken, kage på caféen,
   bog på biblioteket, brød hos bageren, gulerødder på gården, fisk ved hytten, honning ved hulen, kasser i butikken),
   og husene har et skilt med ansigtet på den, der bor dér. Tankeboblen og opgaveskærmen viser samme skilt,
-  så hun kan finde vej ved at matche billeder (`src/systems/purposeArt.js`)
+  så hun kan finde vej ved at matche billeder (`SIGNS` i `src/systems/town.js`)
 - Personen hopper ind i bilen, og en boble med tingen popper op og bliver i passager-boblen hele turen.
   Ved målet går de ind, kommer ud med tingen og spiser den eller holder den stolt op. Bagefter går de selv hjem,
   så ingen opgave følger automatisk efter en anden
@@ -56,12 +56,24 @@ Pi'en blive ved med at køre den gamle kode. En ny kodefil skal også skrives p�
 | `src/scenes/TownScene.js` | Byen, bilen, personerne, opgaverne og garagen |
 | `src/scenes/HudScene.js` | Hjerte-tæller, opgaveskærm og garageskærm, uden zoom |
 | `src/objects/Car.js` | Bilstyring, passager-boble, terrænhjul og trailer |
-| `src/systems/town.js` | Vejnet, mudder, steder, træer og autotiling af jordvejen |
+| `src/systems/town.js` | Vejnet, mudder, steder, træer og buske |
+| `src/systems/view.js` | Hvor skarpt spillet tegnes, og kameraets zoom |
+| `src/art/` | Al grafik (se nedenfor) |
 
 ## Grafik
 
-| Del | Kilde | Licens |
-| --- | --- | --- |
-| Fliser, huse, træer, figurer, ansigter, hjerte | [Ninja Adventure](https://pixel-boy.itch.io/ninja-adventure-asset-pack) af Pixel-boy | CC0 |
-| Bilen (hendes egen og de parkerede) | Tegnet pixel for pixel i koden (src/systems/carArt.js) | Egen |
-| Musik (`music.ogg`) | Ninja Adventure af Pixel-boy (samme som Regnespil) | CC0 |
+Al grafik tegnes i kode, når spillet starter, i samme bløde stil som Mudderdyr. Der er ingen billedfiler.
+
+| Fil | Indhold |
+| --- | --- |
+| `src/art/pen.js` | Små tegnehjælpere. Der tegnes i "streger": 3 streger er 1 px i byen |
+| `src/art/people.js` | Personerne, bjørneungen, høns og fugle |
+| `src/art/things.js` | Bilen, traileren, tingene, planterne og det, der står på skærmen |
+| `src/art/houses.js` | Bygningerne |
+| `src/art/ground.js` | Græs, veje, mudder, sø, blomster og skygger, tegnet én gang i store stykker |
+| `src/art/atlas.js` | Samler tegningerne i ét billede. Vis en tegning med `scene.add.image(x, y, 'art', 'ice')` |
+
+Raspberry Pi'en får 960 x 528 pixels, og andre skærme får op til 1920 x 1056. Kører spillet under 40 billeder i
+sekundet, skruer det selv ned for skarpheden et trin ad gangen. `?skala=1` (eller 1.5, 2, 3) låser skarpheden til test.
+
+Musikken (`music.ogg`) er fra [Ninja Adventure](https://pixel-boy.itch.io/ninja-adventure-asset-pack) af Pixel-boy (CC0), samme som i Regnespil.

@@ -6,9 +6,9 @@
   <title>Kørespil</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body { height: 100%; background: #1d2b1f; overflow: hidden; }
+    html, body { height: 100%; background: #7dbb6a; overflow: hidden; }
     body { display: flex; align-items: center; justify-content: center; }
-    #game-container canvas { display: block; image-rendering: pixelated; }
+    #game-container canvas { display: block; }
   </style>
   <script src="../faelles/controller.js?v=1" data-direkte></script>
 </head>
@@ -19,7 +19,7 @@
   // Serveren gemmer .js og billeder i et år. Derfor får alle spillets filer et versionsnummer
   // på adressen, så en ny version altid hentes. Hæv VERSION ved hver ændring.
   // Nye kodefiler skal også stå i MODULES.
-  window.KORESPIL_VERSION = '2026-12-31-1';
+  window.KORESPIL_VERSION = '2026-12-31-2';
   (function () {
     const MODULES = [
       'game.js',
@@ -32,8 +32,13 @@
       'src/systems/sfx.js',
       'src/systems/effects.js',
       'src/systems/critters.js',
-      'src/systems/carArt.js',
-      'src/systems/purposeArt.js',
+      'src/systems/view.js',
+      'src/art/pen.js',
+      'src/art/people.js',
+      'src/art/things.js',
+      'src/art/houses.js',
+      'src/art/ground.js',
+      'src/art/atlas.js',
     ];
     const v = '?v=' + window.KORESPIL_VERSION;
     const imports = {};

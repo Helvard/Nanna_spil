@@ -1,16 +1,14 @@
 // Det, der ligger fast på skærmen: hjerter øverst til venstre og opgaveskærmen øverst til højre.
 // Ingen tekst: opgaven vises som "vennen -> pil -> stedet".
 
-import { PLACES } from '../systems/town.js';
-import { CARGO } from './TownScene.js';
+import { setupCamera, watchSpeed, VIEW_W, VIEW_H, K } from '../systems/view.js';
 
 const MAX_PRICE = 6;
+const FULL = 2; // tegningerne er lavet til byens 2x zoom, så her på skærmen er 2 deres rigtige størrelse
+const KEY = 1.2;
 
 // Hjælpen viser controllerens knap, når den har været i brug, og ellers tasten.
 const OK_KEY = () => (window.controller.known ? 'ctrl_button' : 'key_space');
-
-const PANEL_W = 150;
-const PANEL_H = 58;
 
 export default class HudScene extends Phaser.Scene {
   constructor() {
@@ -22,56 +20,49 @@ export default class HudScene extends Phaser.Scene {
   }
 
   create() {
-    const w = this.scale.width;
+    setupCamera(this, 1, true);
+    watchSpeed(this);
+    const w = VIEW_W;
+    const img = (x, y, frame, scale = FULL) => this.add.image(x, y, 'art', frame).setScale(scale);
 
     // Hjerte-tæller.
-    this.heartIcon = this.add.image(22, 22, 'heart', 4).setScale(2);
-    this.heartText = this.add.text(42, 22, String(this.hearts), {
-      fontFamily: 'Arial Black, Arial, sans-serif',
-      fontSize: '22px',
-      color: '#ffffff',
-      stroke: '#5a2020',
-      strokeThickness: 5,
-    }).setOrigin(0, 0.5);
+    img(54, 26, 'panel_hearts');
+    this.heartIcon = img(33, 26, 'heart');
+    this.heartText = this.add.text(68, 26, String(this.hearts), {
+      fontFamily: '"Arial Rounded MT Bold","Nunito","Baloo 2","DejaVu Sans",Arial,sans-serif',
+      fontStyle: 'bold',
+      fontSize: '21px',
+      color: '#4a3428',
+      resolution: K,
+    }).setOrigin(0.5);
 
     // Opgaveskærmen.
-    this.panel = this.add.container(w - PANEL_W / 2 - 10, PANEL_H / 2 + 10);
-    const bg = this.add.graphics();
-    bg.fillStyle(0x283048, 0.92);
-    bg.fillRoundedRect(-PANEL_W / 2, -PANEL_H / 2, PANEL_W, PANEL_H, 10);
-    bg.lineStyle(3, 0xffffff, 1);
-    bg.strokeRoundedRect(-PANEL_W / 2, -PANEL_H / 2, PANEL_W, PANEL_H, 10);
-    this.face = this.add.image(-48, 2, 'face_boy').setScale(1.1);
-    this.panelArrow = this.add.image(-6, 2, 'arrow').setScale(1.5);
-    this.place = this.add.image(46, 4, 'houses', 'shop_blue').setScale(0.75);
-    this.check = this.add.image(46, -16, 'heart', 4).setVisible(false);
-    this.panel.add([bg, this.face, this.panelArrow, this.place, this.check]);
+    this.panel = this.add.container(w - 84, 38);
+    this.faceTile = img(-46, 0, 'tile_item');
+    this.face = img(-46, 0, 'face_boy');
+    this.place = img(46, 0, 'garage');
+    this.check = img(63, -18, 'heart', 1.6).setVisible(false);
+    this.panel.add([img(0, 0, 'panel_task'), this.faceTile, this.face, img(-1, 0, 'arrow', 1.45), this.place, this.check]);
 
-    // Garage-skærmen: hjulet og prisen i hjerter (grå hjerter = dem, hun mangler).
+    // Garage-skærmen: hjulet og prisen i hjerter (tomme hjerter = dem, hun mangler).
     // Nederst på skærmen, så garagen og bilen kan ses ovenover.
-    const shopY = this.scale.height - 84;
+    const shopY = VIEW_H - 88;
     this.shop = this.add.container(w / 2, shopY);
-    const sbg = this.add.graphics();
-    sbg.fillStyle(0x283048, 0.92);
-    sbg.fillRoundedRect(-90, -40, 180, 80, 10);
-    sbg.lineStyle(3, 0xffffff, 1);
-    sbg.strokeRoundedRect(-90, -40, 180, 80, 10);
-    this.shopIcon = this.add.image(0, -12, 'wheel_icon').setScale(1.5);
+    this.shopIcon = img(0, -14, 'wheel_icon');
     this.shopSpin = this.tweens.add({ targets: this.shopIcon, angle: 360, duration: 2000, repeat: -1 });
     this.priceHearts = [];
-    for (let i = 0; i < MAX_PRICE; i++) this.priceHearts.push(this.add.image(0, 24, 'heart', 4).setScale(1.4));
-    this.shop.add([sbg, this.shopIcon, ...this.priceHearts]);
+    for (let i = 0; i < MAX_PRICE; i++) this.priceHearts.push(img(0, 26, 'heart', 1.5));
+    this.shop.add([img(0, 0, 'panel_shop'), this.shopIcon, ...this.priceHearts]);
     this.shop.setVisible(false);
-    this.shopKey = this.add.image(w / 2, shopY + 40 + 14, OK_KEY()).setVisible(false);
-    this.tweens.add({ targets: this.shopKey, scale: 1.15, duration: 400, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    this.shopKey = img(w / 2, shopY + 62, OK_KEY(), KEY).setVisible(false);
     this.panel.setVisible(false);
 
     // Mellemrumstast under skærmen, når en ny opgave venter.
-    this.keyHint = this.add.image(this.panel.x, this.panel.y + PANEL_H / 2 + 16, OK_KEY()).setVisible(false);
-    this.tweens.add({ targets: this.keyHint, scale: 1.15, duration: 400, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    this.keyHint = img(this.panel.x, 84, OK_KEY(), KEY).setVisible(false);
+    this.tweens.add({ targets: [this.shopKey, this.keyHint], scale: KEY * 1.15, duration: 400, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
 
     // Første gang: piletasterne vises og vipper, indtil hun giver gas.
-    this.arrowsHint = this.add.image(w / 2, this.scale.height - 50, window.controller.known ? 'ctrl_stick' : 'key_arrows').setScale(1.5).setVisible(false);
+    this.arrowsHint = img(w / 2, VIEW_H - 50, window.controller.known ? 'ctrl_stick' : 'key_arrows').setVisible(false);
     this.tweens.add({ targets: this.arrowsHint, y: '-=4', duration: 450, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
 
     const town = this.scene.get('Town');
@@ -98,29 +89,29 @@ export default class HudScene extends Phaser.Scene {
     this.tweens.add({ targets: this.panel, scale: 1, duration: 350, ease: 'Back.Out' });
   }
 
-  // Lægger et billede i en firkant af en given størrelse.
-  fit(img, size, max = 2) {
-    img.setScale(Math.min(max, size / img.width, size / img.height));
+  // Viser en tegning midt i en firkant af en given størrelse.
+  fit(img, frame, size, max = FULL) {
+    img.setFrame(frame).setOrigin(0.5).setAngle(0).setScale(Math.min(max, size / img.width, size / img.height));
   }
 
   // Næste opgave kræver en opgradering: skærmen viser den -> garage.
   onGarageTask({ icon }) {
     this.panelMode = 'garage';
-    this.face.setTexture(icon).setAlpha(1);
-    this.fit(this.face, 40);
-    this.place.setTexture('houses', PLACES.garage.key).setScale(0.6);
+    this.faceTile.setVisible(true);
+    this.face.setAlpha(1);
+    this.fit(this.face, icon, 38);
+    this.fit(this.place, 'garage', 48);
     this.showPanel();
     this.keyHint.setVisible(false);
   }
 
-  onGarageOpen({ hearts, price, icon, frame }) {
-    this.shopIcon.setTexture(icon, frame).setAngle(0);
-    this.fit(this.shopIcon, 44, 3);
+  onGarageOpen({ hearts, price, icon }) {
+    this.fit(this.shopIcon, icon, 50, 3);
     // Kun hjulet drejer rundt.
     if (icon === 'wheel_icon') this.shopSpin.resume(); else this.shopSpin.pause();
     this.priceHearts.forEach((h, i) => {
-      h.setVisible(i < price).setX((i - (price - 1) / 2) * 25).setScale(1.4);
-      if (i < hearts) h.clearTint().setAlpha(1); else h.setTint(0x555555).setAlpha(0.6);
+      h.setVisible(i < price).setX((i - (price - 1) / 2) * 25).setScale(1.5).setAlpha(1)
+        .setFrame(i < hearts ? 'heart' : 'heart_empty');
     });
     this.shop.setVisible(true).setScale(0);
     this.tweens.add({ targets: this.shop, scale: 1, duration: 300, ease: 'Back.Out' });
@@ -141,9 +132,9 @@ export default class HudScene extends Phaser.Scene {
     const shown = this.priceHearts.filter((h) => h.visible);
     shown.forEach((h, i) => {
       const m = h.getWorldTransformMatrix();
-      const fly = this.add.image(m.tx, m.ty, 'heart', 4).setScale(1.4);
+      const fly = this.add.image(m.tx, m.ty, 'art', 'heart').setScale(1.5);
       h.setAlpha(0);
-      this.tweens.add({ targets: fly, x: 22, y: 22, scale: 1, duration: 450, delay: i * 120, ease: 'Quad.In', onComplete: () => fly.destroy() });
+      this.tweens.add({ targets: fly, x: 33, y: 26, scale: 1, duration: 450, delay: i * 120, ease: 'Quad.In', onComplete: () => fly.destroy() });
     });
     this.time.delayedCall(450 + shown.length * 120, () => this.setHearts(hearts));
     this.shopKey.setVisible(false);
@@ -158,17 +149,16 @@ export default class HudScene extends Phaser.Scene {
   onOffer(task) {
     this.panelMode = 'task';
     // Målet vises som skiltet på bygningen (tingen dér, eller ansigtet på den, der bor dér).
-    this.place.setTexture(`sign_${task.to}`).setScale(1.2);
+    this.fit(this.place, `sign_${task.to}`, 46);
     if (task.cargo) {
-      const c = CARGO[task.cargo];
-      this.face.setTexture(c.key, c.frame).setAlpha(1);
-      this.fit(this.face, 36, 2.5);
+      this.fit(this.face, `cargo_${task.cargo}`, 38);
     } else {
-      this.face.setTexture(`face_${task.who}`).setScale(1.1).setAlpha(1);
+      this.fit(this.face, `face_${task.who}`, 50);
     }
+    this.face.setAlpha(1);
+    this.faceTile.setVisible(!!task.cargo);
     this.showPanel();
     this.keyHint.setVisible(true);
-    this.panelArrow.setTint(0xffffff);
   }
 
   onAccepted() {
