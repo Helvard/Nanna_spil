@@ -25,6 +25,7 @@ Sæt den til sidst i Pi'en og prøv samme side dér.
 ## I spillene
 
 Alle spil henter `Games/faelles/controller.js`. Den forklarer øverst, hvordan et nyt spil kommer med.
+Den gør også musemarkøren til en stor hånd og skjuler den i de spil, joysticket styrer direkte.
 Ændres den, så hæv tallet i `controller.js?v=` i alle `index.html`.
 
 ## Prøver

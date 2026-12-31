@@ -7,9 +7,12 @@
 //
 // Et spil, der selv bruger Escape eller H, kalder e.preventDefault(). Ellers vises et lille hus / lidt konfetti.
 //
-//   <script src="../faelles/controller.js?v=1"></script>          almindelige spil med mus
+//   <script src="../faelles/controller.js?v=2"></script>          almindelige spil med mus
 //   <script ... data-direkte></script>                            styres med joysticket: venstreklik bliver
 //                                                                 til mellemrum, og musemarkøren skjules
+//
+// Musemarkøren er en stor hånd i alle musespil. Et spil skjuler den med `cursor: none !important` i sin CSS
+// eller med cursor: none direkte på sit canvas (som Phasers setDefaultCursor('none') gør).
 (function () {
   const me = document.currentScript;
   const direct = me.hasAttribute('data-direkte');
@@ -59,6 +62,56 @@
     const st = document.createElement('style');
     st.textContent = 'html, body, canvas { cursor: none !important; }';
     document.head.append(st);
+  }
+
+  // ---------- Den store hånd ----------
+  // En almindelig markør er for lille til, at hun kan finde den. Pegefingerens spids er der, hvor der klikkes.
+  // Browseren viser kun så stor en markør, når hele billedet er inde på siden. Ellers bliver den til en lille
+  // hånd igen. Tæt på kanten tegner vi den derfor selv.
+  const HAND = { w: 69, h: 76, x: 28, y: 6 };
+  if (!direct) {
+    const draw = (scale) => {
+      const parts = '<rect x="19" y="8" width="13" height="40" rx="6.5"/><rect x="30" y="25" width="12" height="24" rx="6"/>'
+        + '<rect x="40" y="29" width="11" height="22" rx="5.5"/><rect x="8" y="33" width="12" height="27" rx="6" transform="rotate(-32 14 46)"/>'
+        + '<rect x="18" y="36" width="33" height="29" rx="10"/>';
+      const line = (c, w) => `<g fill="${c}" stroke="${c}" stroke-width="${w}" stroke-linejoin="round">${parts}</g>`;
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="${HAND.w}" height="${HAND.h}" viewBox="0 0 ${HAND.w} ${HAND.h}">`
+        + `<g transform="translate(${HAND.x} ${HAND.y}) scale(${scale}) translate(-25 -5)">`
+        + line('#3a2038', 14) + line('#fff', 10) + line('#f0389a', 0)
+        + '<path d="M31.5 31V44M41 35V45" fill="none" stroke="#a81467" stroke-width="2.5" stroke-linecap="round"/></g></svg>';
+    };
+    const url = (scale) => `url("data:image/svg+xml,${encodeURIComponent(draw(scale))}")`;
+    const open = url(1), closed = url(0.82), spot = `${HAND.x} ${HAND.y}, pointer !important`, root = document.documentElement;
+    const st = document.createElement('style');               // :where, så et spils egen regel altid vinder
+    st.textContent = `:where(*:not([style*="cursor: none"])) { cursor: ${open} ${spot}; }
+      :where(.haand-tryk *:not([style*="cursor: none"])) { cursor: ${closed} ${spot}; }
+      :root:has(canvas[style*="cursor: none"]) * { cursor: none !important; }
+      .haand-kant * { cursor: none !important; }
+      #controller-haand { position: fixed; left: 0; top: 0; width: ${HAND.w}px; height: ${HAND.h}px; z-index: 2147483647; pointer-events: none; background: ${open}; }
+      .haand-tryk #controller-haand { background: ${closed}; }`;
+    document.head.append(st);
+
+    let own = null, letGo = 0;
+    const hide = () => { root.classList.remove('haand-kant'); own?.remove(); own = null; };
+    const move = (e) => {
+      if (e.pointerType !== 'mouse') return hide();
+      const x = e.clientX - HAND.x, y = e.clientY - HAND.y;
+      if (x > 1 && y > 1 && x + HAND.w < root.clientWidth - 1 && y + HAND.h < innerHeight - 1) return hide();
+      root.classList.remove('haand-kant');                        // vil spillet selv vise en markør her?
+      if (getComputedStyle(e.target).cursor === 'none') return hide();
+      root.classList.add('haand-kant');
+      if (!own) { own = document.createElement('div'); own.id = 'controller-haand'; document.body.append(own); }
+      own.style.transform = `translate(${x}px, ${y}px)`;
+    };
+    addEventListener('pointermove', move, true);
+    root.addEventListener('pointerleave', hide);
+    addEventListener('blur', hide);
+    // Hånden trykker sig sammen, når hun klikker, og mindst så længe, at hun kan nå at se det.
+    // Nogle spil stopper mousedown, så her bruges pointerdown.
+    addEventListener('pointerdown', (e) => { if (e.button === 0 && e.pointerType === 'mouse') { clearTimeout(letGo); root.classList.add('haand-tryk'); } }, true);
+    const up = () => { clearTimeout(letGo); letGo = setTimeout(() => root.classList.remove('haand-tryk'), 120); };
+    for (const t of ['pointerup', 'pointercancel', 'dragend']) addEventListener(t, up, true);
+    addEventListener('blur', up);
   }
 
   // ---------- Knap 2: tilbage ----------
