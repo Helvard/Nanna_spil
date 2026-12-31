@@ -542,6 +542,7 @@
             to { transform: translateY(0); opacity: 1; }
         }
     </style>
+  <script src="../faelles/controller.js?v=1"></script>
 </head>
 <body>
     <div class="header">
@@ -762,6 +763,11 @@
 
             // Gallery modal
             document.getElementById('closeGalleryBtn').addEventListener('click', hideGallery);
+            // Tilbage (Escape, eller knap 2 på controlleren) lukker galleriet.
+            window.addEventListener('keydown', (e) => {
+                const open = document.getElementById('galleryModal').style.display;
+                if (e.key === 'Escape' && open && open !== 'none') { e.preventDefault(); hideGallery(); }
+            });
             document.getElementById('galleryModal').addEventListener('click', (e) => {
                 if (e.target.id === 'galleryModal') hideGallery();
             });

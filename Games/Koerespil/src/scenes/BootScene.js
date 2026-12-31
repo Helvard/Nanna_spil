@@ -317,6 +317,33 @@ export default class BootScene extends Phaser.Scene {
     g.generateTexture('key_arrows', 52, 36);
     g.clear();
 
+    // Det samme på controlleren: en rund knap og et joystick med en pil opad.
+    g.fillStyle(0x3a3a4a, 1);
+    g.fillEllipse(20, 10, 26, 12);
+    g.fillStyle(0x2f8a45, 1);
+    g.fillEllipse(20, 8, 20, 10);
+    g.fillStyle(0x5cc46f, 1);
+    g.fillEllipse(20, 5, 20, 9);
+    g.fillStyle(0xc4f0c4, 1);
+    g.fillEllipse(17, 4, 6, 2);
+    g.generateTexture('ctrl_button', 40, 16);
+    g.clear();
+    g.fillStyle(0x3a3a4a, 1);
+    g.fillEllipse(26, 29, 36, 14);
+    g.fillStyle(0xf4f1e8, 1);
+    g.fillEllipse(26, 27, 32, 11);
+    g.fillStyle(0x3a3a4a, 1);
+    g.fillRect(24, 15, 4, 13);
+    g.fillCircle(26, 14, 7);
+    g.fillStyle(0x8a8aa0, 1);
+    g.fillCircle(24, 12, 2);
+    g.fillStyle(0xffd53d, 1);
+    g.fillTriangle(26, 0, 21, 5, 31, 5);
+    g.fillTriangle(2, 20, 7, 15, 7, 25);
+    g.fillTriangle(50, 20, 45, 15, 45, 25);
+    g.generateTexture('ctrl_stick', 52, 36);
+    g.clear();
+
     // Lille boble over bilen med passageren i.
     g.fillStyle(0x3a3a4a, 1);
     g.fillRoundedRect(0, 0, 20, 19, 5);

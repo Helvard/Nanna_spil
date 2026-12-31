@@ -1,5 +1,5 @@
 import { W, H, LEVELS, ANIMALS } from '../data.js';
-import { ground, img, num, k, setupCamera, towards, onKeys, Bits, watchSpeed } from '../ui.js';
+import { ground, img, num, k, setupCamera, towards, onKeys, okHint, Bits, watchSpeed } from '../ui.js';
 import { THEMES, baseGround, drawRoads, DECO, rng } from '../ground.js';
 import { makePath } from '../path.js';
 import { ANIMAL_LIST } from '../art.js';
@@ -68,7 +68,7 @@ export default class MapScene extends Phaser.Scene {
     this.sound_ = img(this, W - 40, 40, save.mute ? 'mute' : 'sound', 1, 2000).setInteractive({ useHandCursor: true });
     this.sound_.on('pointerdown', () => this.mute());
     this.focus = img(this, 0, 0, 'focus', 1, 20);
-    this.hint = img(this, 0, 0, 'space', 0.8, 21);
+    this.hint = img(this, 0, 0, okHint(), 0.8, 21);
     this.bits = new Bits(this, 30);
     this.go(this.nodes[this.open], true);
     onKeys(this, {
@@ -77,9 +77,14 @@ export default class MapScene extends Phaser.Scene {
         const n = towards(list, this.cur, dx, dy) || (dx && list[this.cur.i + dx]);
         if (n) this.go(n);
       },
-      ok: () => this.ok(), back: () => {}, mute: () => this.mute(),
+      ok: () => this.ok(), back: () => false, mute: () => this.mute(), fun: () => this.fun(),
     });
     startMusic();
+  }
+  fun() {                                     // joystick-klik: alle de rene dyr hopper
+    play('giggle');
+    for (const p of this.pets) if (p.have) p.hop = 1;
+    this.bits.burst('heart', this.cur.x, this.cur.y - 30, 6, { speed: 90, g: -40 });
   }
   mute() { this.sound_.setFrame(toggleMute() ? 'mute' : 'sound'); }
   go(n, quiet) { this.cur = n; this.focus.setPosition(n.x, n.y); this.hint.setPosition(n.x, n.y + 86); if (!quiet) play('move'); }

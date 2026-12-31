@@ -1,0 +1,126 @@
+// Prøver controlleren i alle spil med et efterlignet joystick og rigtige museknapper.
+// Kør en server i roden (python3 -m http.server 8124), og så: node Games/faelles/test/play.cjs [mappe til billeder]
+const { chromium } = require('playwright');
+// Tilføj forside, koerespil, regnespil, mudderdyr, racerspil eller resten for kun at køre en del.
+const PARTS = ['forside', 'koerespil', 'regnespil', 'mudderdyr', 'racerspil', 'resten'], args = process.argv.slice(2);
+const only = args.filter((a) => PARTS.includes(a)), run = (n) => !only.length || only.includes(n);
+const out = args.find((a) => !PARTS.includes(a)), ROOT = 'http://localhost:8124/';
+const errs = [];
+const ok = (c, m) => { console.log((c ? 'ok   ' : 'FEJL ') + m); if (!c) errs.push(m); };
+(async () => {
+  const b = await chromium.launch();
+  const open = async (path, store = {}) => {
+    const c = await b.newContext({ viewport: { width: 1024, height: 600 } });
+    await c.addInitScript((s) => {
+      if (!localStorage.getItem('controller-set')) { localStorage.setItem('controller-set', '1'); for (const k in s) localStorage.setItem(k, JSON.stringify(s[k])); }
+      window.__ax = [0, 0];
+      navigator.getGamepads = () => [{ connected: true, id: 'Pico', mapping: '', axes: window.__ax, buttons: [] }];
+    }, store);
+    // Racerspil henter Phaser fra nettet; brug den lokale kopi, så prøven også virker uden
+    await c.route('**/cdn.jsdelivr.net/**/phaser.min.js', (r) => r.fulfill({ path: __dirname + '/../../Koerespil/vendor/phaser.min.js' }));
+    const p = await c.newPage();
+    p.on('pageerror', (e) => { errs.push(path + ': ' + e.message); console.log('FEJL ' + path, e.message); });
+    await p.goto(ROOT + path); await p.mouse.move(500, 300); await p.waitForTimeout(400);
+    p.stick = (x, y) => p.evaluate((a) => { window.__ax = a; }, [x, y]);
+    p.right = async (ms = 60) => { await p.mouse.down({ button: 'right' }); await p.waitForTimeout(ms); await p.mouse.up({ button: 'right' }); };
+    p.shot = (n) => out && p.screenshot({ path: `${out}/${n}.png` });
+    p.house = () => p.evaluate(() => !!document.getElementById('controller-hus'));
+    p.fun = () => p.evaluate(() => document.querySelectorAll('.controller-sjov').length);
+    return p;
+  };
+  const isHome = (p) => new URL(p.url()).pathname === '/index.html';
+
+  if (run('forside')) {
+    const p = await open('index.html');
+    await p.mouse.move(500, 595); await p.stick(0, 1); await p.waitForTimeout(600);
+    const y1 = await p.evaluate(() => scrollY); ok(y1 > 100, `forsiden ruller, når markøren er nederst (${Math.round(y1)})`);
+    await p.mouse.move(500, 300); await p.waitForTimeout(100); const y2 = await p.evaluate(() => scrollY); await p.waitForTimeout(300);
+    ok(y2 === await p.evaluate(() => scrollY), 'og står stille, når markøren er midt på');
+    await p.right(1400); ok(isHome(p) && !(await p.house()), 'knap 2 gør intet på forsiden');
+    await p.keyboard.press('h'); await p.waitForTimeout(80); ok(await p.fun() > 0, 'H giver konfetti'); await p.shot('forside');
+    await p.context().close();
+  }
+
+  if (run('koerespil')) {
+    const p = await open('Games/Koerespil/index.html');
+    await p.waitForFunction(() => window.koerespil?.scene.getScene('Town')?.phase === 'offer', null, { timeout: 20000 });
+    const s = () => p.evaluate(() => { const t = koerespil.scene.getScene('Town'); return { phase: t.phase, v: t.car.speed, h: t.car.heading, x: t.car.x, honk: window.__honk || 0 }; });
+    await p.waitForTimeout(500); await p.shot('koerespil-opgave');
+    await p.right(); await p.waitForTimeout(100); ok(await p.house(), 'Kørespil: kort tryk på knap 2 viser huset'); await p.waitForTimeout(1000); ok(!(await p.house()), '... og det forsvinder igen');
+    ok((await s()).phase === 'offer', 'Kørespil: knap 2 tager ikke opgaven');
+    await p.mouse.down(); await p.waitForTimeout(60); await p.mouse.up(); ok((await s()).phase === 'pickup', 'Kørespil: knap 1 tager opgaven');
+    await p.waitForTimeout(300); await p.shot('koerespil-joystick');
+    await p.stick(0, -0.4); await p.waitForTimeout(1200); const slow = (await s()).v;
+    await p.stick(0, -1); await p.waitForTimeout(1000); const fast = (await s()).v; ok(slow > 20 && slow < fast - 20, `Kørespil: lidt frem ${Math.round(slow)}, helt frem ${Math.round(fast)}`);
+    const h0 = (await s()).h; await p.stick(0.3, -1); await p.waitForTimeout(400); const h1 = (await s()).h; await p.stick(1, -1); await p.waitForTimeout(400); const h2 = (await s()).h;
+    ok(h1 > h0 && h2 - h1 > (h1 - h0) * 1.5, `Kørespil: drejer blødt (${(h1 - h0).toFixed(2)} / ${(h2 - h1).toFixed(2)})`);
+    await p.stick(0, 0); await p.waitForTimeout(1200); ok((await s()).v === 0, 'Kørespil: slip, og bilen holder');
+    await p.keyboard.down('ArrowUp'); await p.waitForTimeout(400); await p.keyboard.up('ArrowUp'); ok((await s()).v > 20, 'Kørespil: piletaster virker stadig');
+    await p.evaluate(() => { const t = koerespil.scene.getScene('Town'), f = t.car.honk; t.car.honk = function () { window.__honk = (window.__honk || 0) + 1; return f.call(this); }; });
+    await p.keyboard.press('h'); await p.waitForTimeout(250); ok((await s()).honk === 1 && !(await p.fun()), 'Kørespil: H dytter');
+    await p.mouse.down({ button: 'right' }); await p.waitForTimeout(800); await p.shot('hus-hold'); await p.mouse.up({ button: 'right' }); await p.waitForTimeout(700); ok(!isHome(p) && !(await p.house()), 'slippes knap 2 for tidligt, bliver hun i spillet');
+    await p.mouse.down({ button: 'right' }); await p.waitForURL(ROOT + 'index.html'); await p.waitForTimeout(1500); await p.mouse.up({ button: 'right' }); ok(isHome(p), 'holdes knap 2, kommer hun til forsiden');
+    await p.context().close();
+  }
+
+  if (run('regnespil')) {
+    const p = await open('Games/Regnespil/index.html');
+    await p.waitForFunction(() => window.regnespil?.scene.isActive('Overworld'), null, { timeout: 20000 }); await p.waitForTimeout(700);
+    const s = () => p.evaluate(() => { const a = regnespil.scene.isActive('Zone') ? 'Zone' : 'Overworld', q = regnespil.scene.getScene(a).player; return { a, x: q.x, y: q.y, hop: !!q.hopSprite, alpha: q.alpha }; });
+    await p.shot('regnespil-kort');
+    const a = await s(); await p.stick(1, 0); await p.waitForTimeout(500); await p.stick(0.4, 0); const m = await s(); await p.waitForTimeout(500); const c = await s();
+    ok(m.x - a.x > 20 && c.x - m.x > 3 && c.x - m.x < (m.x - a.x) * 0.6, `Regnespil: går blødt (${Math.round(m.x - a.x)} / ${Math.round(c.x - m.x)})`);
+    await p.stick(0, 0); await p.keyboard.press('h'); await p.waitForTimeout(150); ok((await s()).hop && !(await p.fun()), 'Regnespil: H hopper'); await p.shot('regnespil-hop');
+    await p.waitForTimeout(600); ok(!(await s()).hop && (await s()).alpha === 1, 'Regnespil: og lander igen');
+    await p.evaluate(() => { const o = regnespil.scene.getScene('Overworld'), d = o.doors[0]; o.player.body.reset(d.x, d.y + 10); }); await p.waitForTimeout(150); await p.shot('regnespil-knap');
+    await p.mouse.down(); await p.mouse.up(); await p.waitForFunction(() => regnespil.scene.isActive('Zone')); await p.waitForTimeout(900); ok(true, 'Regnespil: knap 1 går ind'); await p.shot('regnespil-zone');
+    await p.right(); await p.waitForFunction(() => regnespil.scene.isActive('Overworld') && !regnespil.scene.isActive('Zone'), null, { timeout: 5000 }); ok(!(await p.house()), 'Regnespil: knap 2 går tilbage til kortet');
+    await p.waitForTimeout(800); await p.evaluate(() => { const o = regnespil.scene.getScene('Overworld'), d = o.doors[0]; o.player.body.reset(d.x, d.y + 14); });
+    await p.stick(0, -1); await p.waitForFunction(() => regnespil.scene.isActive('Zone'), null, { timeout: 5000 }); ok(true, 'Regnespil: joystick op går ind ad døren');
+    await p.context().close();
+  }
+
+  if (run('mudderdyr')) {
+    const p = await open('Games/Mudderdyr/index.html?skala=1');
+    await p.waitForFunction(() => window.mudderdyr?.scene.isActive('Map'), null, { timeout: 20000 }); await p.waitForTimeout(400); await p.shot('mudderdyr-kort');
+    const at = (x, y) => p.evaluate(([x, y]) => { const r = document.querySelector('canvas').getBoundingClientRect(); return [r.x + x * r.width / 960, r.y + y * r.height / 600]; }, [x, y]);
+    await p.right(); await p.waitForTimeout(100); ok(await p.house(), 'Mudderdyr: knap 2 på kortet viser huset');
+    await p.mouse.move(...await at(112, 290)); await p.mouse.down(); await p.mouse.up();
+    await p.waitForFunction(() => mudderdyr.scene.isActive('Play')); await p.waitForTimeout(700); await p.shot('mudderdyr-hjaelp');
+    const s = () => p.evaluate(() => { const g = mudderdyr.scene.getScene('Play'); return { menu: !!g.menu, towers: g.sim.towers.filter(Boolean).length, drops: g.sim.drops, arrows: g.arrows.visible, spot: [g.nodes[0].x, g.nodes[0].y] }; });
+    const q = await s(); await p.mouse.move(...await at(...q.spot)); await p.waitForTimeout(100); ok(q.arrows && !(await s()).arrows, 'Mudderdyr: joystick-hjælpen forsvinder, når markøren flyttes');
+    await p.right(); await p.waitForTimeout(150); let i = await s(); ok(i.menu && i.towers === 0, 'Mudderdyr: knap 2 spørger, om hun vil hjem'); await p.shot('mudderdyr-hjem');
+    await p.right(); await p.waitForTimeout(150); ok(!(await s()).menu, 'Mudderdyr: knap 2 igen lukker');
+    await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(150); ok((await s()).menu, 'Mudderdyr: knap 1 åbner menuen');
+    await p.right(); await p.waitForTimeout(150); i = await s(); ok(!i.menu && i.towers === 0 && i.drops === q.drops, 'Mudderdyr: knap 2 lukker uden at købe');
+    await p.keyboard.press('h'); await p.waitForTimeout(80); i = await s(); ok(i.drops === q.drops && !(await p.fun()), 'Mudderdyr: H ændrer intet i reglerne');
+    await p.context().close();
+  }
+
+  if (run('racerspil')) {
+    const p = await open('Games/Racerspil/index.html'); await p.waitForFunction(() => window.racerspil?.scene.isActive('MenuScene'), null, { timeout: 20000 });
+    const at = await p.evaluate(() => { const r = document.querySelector('canvas').getBoundingClientRect(); return [r.x + 900 / 2560 * r.width, r.y + 1530 / 1920 * r.height]; });
+    await p.mouse.move(...at); await p.mouse.down(); await p.mouse.up();
+    await p.waitForFunction(() => racerspil.scene.getScene('RaceScene').raceStarted && racerspil.scene.isActive('RaceScene'), null, { timeout: 25000 });
+    const s = () => p.evaluate(() => { const c = racerspil.scene.getScene('RaceScene').cars[0]; return { v: c.speed, steer: c.steer, throttle: c.throttle }; });
+    const cursor = () => p.evaluate(() => document.querySelector('canvas').style.cursor);
+    await p.stick(0, -1); await p.waitForTimeout(1500); const c = await s(); ok(c.v > 50, `Racerspil: joystick frem giver gas (${Math.round(c.v)})`);
+    await p.stick(0.4, -1); await p.waitForTimeout(400); const d = await s(); ok(d.steer > 0.2 && d.steer < 0.5, `Racerspil: styrer blødt (${d.steer.toFixed(2)})`);
+    ok(await cursor() === 'none', 'Racerspil: markøren er skjult under løbet');
+    await p.right(); await p.waitForFunction(() => racerspil.scene.isActive('MenuScene'), null, { timeout: 5000 }); ok(await cursor() !== 'none', 'Racerspil: knap 2 går til menuen');
+    await p.context().close();
+  }
+
+  // Resten er almindelige musespil: hent dem, og prøv knap 2 og H
+  if (run('resten')) for (const f of ['Games/Bogstaver/stav.html', 'Games/Farvelæg/farvelæg.html', 'Games/Kortspil/krig.html', 'Games/Kortspil/mini10000.html', 'Games/Kalaha/kalaha_new.html',
+    'Games/Vendespil/vendespil_ipad.html', 'Games/Racerspil/index.html', 'Games/Bogstaver/Bogstavjagt/index.html']) {
+    const p = await open(f); await p.waitForTimeout(600);
+    await p.right(); await p.waitForTimeout(80); const h = await p.house();
+    await p.keyboard.press('h'); await p.waitForTimeout(80); const g = await p.fun();
+    await p.mouse.down({ button: 'right' }); await p.waitForURL(ROOT + 'index.html', { timeout: 5000 }).catch(() => {}); await p.mouse.up({ button: 'right' });
+    ok(h && g > 0 && isHome(p), `${f}: hus ${h}, konfetti ${g}, hjem ${isHome(p)}`);
+    await p.context().close();
+  }
+  await b.close();
+  console.log(errs.length ? `\n${errs.length} fejl` : '\nAlt ok'); process.exit(errs.length ? 1 : 0);
+})();

@@ -83,6 +83,8 @@ export default class ZoneScene extends Phaser.Scene {
     this.buildHud();
     this.input.keyboard.on('keydown-SPACE', () => this.interact());
     this.input.keyboard.on('keydown-ENTER', () => this.interact());
+    // Tilbage til hovedkortet (knap 2 på controlleren).
+    this.input.keyboard.on('keydown-ESC', (e) => { e.preventDefault(); this.leave(); });
     bindCommonKeys(this, {
       onReset: () => { resetProgress(); this.scene.start('Overworld'); },
       onUnlock: () => this.parentClearAll(),

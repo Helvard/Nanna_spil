@@ -68,13 +68,17 @@ export function towards(list, from, dx, dy) {
   }
   return best;
 }
+// Hjælpebilleder: controllerens knap og joystick, når den har været i brug, og ellers tasterne.
+export const okHint = () => (window.controller.known ? 'ctrlButton' : 'space');
+export const moveHint = () => (window.controller.known ? 'ctrlStick' : 'arrows');
 export function onKeys(scene, h) {
   scene.input.keyboard.on('keydown', (e) => {
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (d) return h.arrow(...d);
     if (e.repeat) return;
     if (e.key === ' ' || e.key === 'Enter') h.ok();
-    else if (e.key === 'Escape' || e.key === 'Backspace') h.back();
+    else if (e.key === 'Escape' || e.key === 'Backspace') { if (h.back() !== false) e.preventDefault(); }   // false = ingen steder at gå tilbage til
+    else if (e.key === 'h' || e.key === 'H') { e.preventDefault(); h.fun(); }
     else if (e.key === 'm' || e.key === 'M') h.mute();
   });
 }

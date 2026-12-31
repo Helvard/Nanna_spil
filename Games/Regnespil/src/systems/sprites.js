@@ -38,6 +38,9 @@ export const PALETTE = {
   X: '#d9668f', // lyserød-mørk
   T: '#e8d2a6', // træklods
   j: '#c9a46a', // træklods-mørk
+  a: '#5cc46f', // grøn knap
+  i: '#c4f0c4', // grøn knap-glans
+  u: '#2f8a45', // grøn knap-mørk
 };
 
 const APPLE = [
@@ -128,6 +131,17 @@ const KEY_SPACE = [
   'kWWWWWWWWWWWWWk',
   'kEEEEEEEEEEEEEk',
   '.kkkkkkkkkkkkk.',
+];
+
+// Den grønne knap på controlleren.
+const CTRL_BUTTON = [
+  '....kkkkkkk....',
+  '..kkaiaaaaakk..',
+  '.kaaiiaaaaaaak.',
+  '.kaaaaaaaaaaak.',
+  '.kukaaaaaaakuk.',
+  '..kkuuuuuuukk..',
+  '....kkkkkkk....',
 ];
 
 const PADLOCK = [
@@ -298,6 +312,7 @@ export function createGeneratedTextures(scene) {
   makeTexture(scene, 'chest_closed', CHEST_CLOSED);
   makeTexture(scene, 'chest_open', CHEST_OPEN);
   makeTexture(scene, 'key_space', KEY_SPACE);
+  makeTexture(scene, 'ctrl_button', CTRL_BUTTON);
   makeTexture(scene, 'padlock', PADLOCK);
   makeTexture(scene, 'hammer', HAMMER);
   makeTexture(scene, 'water', WATER_A);

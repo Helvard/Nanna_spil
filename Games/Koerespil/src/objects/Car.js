@@ -53,8 +53,12 @@ export default class Car extends Phaser.Physics.Arcade.Sprite {
     const { left, right, up, down } = this.cursors;
     let max = MAX_ROAD;
     if (ground !== 'road') max = this.hasWheels ? MAX_OFFROAD : MAX_GRASS;
-    const gas = !this.frozen && up.isDown;
-    const brake = !this.frozen && down.isDown;
+    // Controllerens joystick styrer blødt: lidt frem er langsom kørsel, helt frem er fuld fart.
+    const stick = window.controller.stick;
+    const push = up.isDown ? 1 : Phaser.Math.Clamp((-stick.y - 0.15) / 0.5, 0, 1);
+    const gas = !this.frozen && push > 0;
+    const brake = !this.frozen && !gas && (down.isDown || stick.y > 0.5);
+    if (gas) max *= 0.4 + 0.6 * push;
 
     if (gas) {
       this.speed += ACCEL * dt;
@@ -69,9 +73,10 @@ export default class Car extends Phaser.Physics.Arcade.Sprite {
     if (this.speed < -MAX_REVERSE) this.speed = -MAX_REVERSE;
 
     if (!this.frozen) {
-      let steer = 0;
+      let steer = stick.x;
       if (left.isDown) steer -= 1;
       if (right.isDown) steer += 1;
+      steer = Phaser.Math.Clamp(steer, -1, 1);
       // Rattet går gradvist ud mod tasten og retter hurtigt op, når den slippes.
       // Bilen kører så ligeud i den retning, den peger i lige nu.
       const rate = steer === 0 ? WHEEL_OUT : WHEEL_IN;

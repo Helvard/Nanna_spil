@@ -24,6 +24,7 @@ export function bindCommonKeys(scene, { onReset, onUnlock }) {
     scene.sound.mute = !scene.sound.mute;
     scene.sfx.muted = scene.sound.mute;
   });
+  kb.on('keydown-H', (e) => { e.preventDefault(); scene.player.hop(); });
   kb.on('keydown-F9', () => onUnlock && onUnlock());
   kb.on('keydown-F10', (e) => { if (e.shiftKey && onReset) onReset(); });
   kb.addCapture([

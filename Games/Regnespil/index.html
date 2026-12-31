@@ -10,10 +10,59 @@
     body { display: flex; align-items: center; justify-content: center; }
     #game-container canvas { display: block; image-rendering: pixelated; }
   </style>
+  <script src="../faelles/controller.js?v=1" data-direkte></script>
 </head>
 <body>
 <div id="game-container"></div>
 <script src="vendor/phaser.min.js"></script>
-<script type="module" src="game.js"></script>
+<script>
+  // Serveren gemmer .js i et år. Derfor får alle spillets kodefiler et versionsnummer på adressen.
+  // Hæv VERSION ved hver ændring. Nye kodefiler skal også stå i MODULES.
+  window.REGNESPIL_VERSION = '2026-12-31-1';
+  (function () {
+    const MODULES = [
+      'game.js',
+      'src/activities/Activity.js',
+      'src/activities/BridgeActivity.js',
+      'src/activities/FeedActivity.js',
+      'src/activities/StonesActivity.js',
+      'src/activities/WordActivity.js',
+      'src/objects/AppleTree.js',
+      'src/objects/Pig.js',
+      'src/objects/Player.js',
+      'src/objects/TaskBubble.js',
+      'src/scenes/BootScene.js',
+      'src/scenes/OverworldScene.js',
+      'src/scenes/ZoneScene.js',
+      'src/systems/fx.js',
+      'src/systems/ground.js',
+      'src/systems/pictures.js',
+      'src/systems/progress.js',
+      'src/systems/sfx.js',
+      'src/systems/sprites.js',
+      'src/systems/tasks.js',
+      'src/systems/words.js',
+      'src/systems/world.js',
+      'src/zones/blandet.js',
+      'src/zones/bogstav.js',
+      'src/zones/forlyd.js',
+      'src/zones/minus.js',
+      'src/zones/ord.js',
+      'src/zones/plus.js',
+      'src/zones/storplus.js',
+    ];
+    const v = '?v=' + window.REGNESPIL_VERSION;
+    const imports = {};
+    for (const m of MODULES) imports[new URL(m, location.href).href] = new URL(m + v, location.href).href;
+    const map = document.createElement('script');
+    map.type = 'importmap';
+    map.textContent = JSON.stringify({ imports });
+    document.currentScript.after(map);
+    const main = document.createElement('script');
+    main.type = 'module';
+    main.src = 'game.js' + v;
+    map.after(main);
+  })();
+</script>
 </body>
 </html>

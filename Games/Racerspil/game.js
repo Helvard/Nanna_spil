@@ -21,4 +21,5 @@ const config = {
   scene: [BootScene, MenuScene, RaceScene, ResultsScene, EditorScene],
 };
 
-new Phaser.Game(config);
+// Gemmes på window, så man kan kigge i spillet fra browserens konsol.
+window.racerspil = new Phaser.Game(config);

@@ -38,6 +38,10 @@ Designdokument: https://claude.ai/artifact/SmSz2Yij9ZH97A1pDM9sMU
 
 Ikke med endnu: navne på personerne, båd.
 
+## Controller
+
+Joysticket styrer bilen blødt, knap 1 er mellemrum, og joystick-klik dytter. Se `pico/controller/README.md`.
+
 ## Ny version
 
 Serveren gemmer `.js` og billeder i et år. Derfor står der et versionsnummer i `index.html`

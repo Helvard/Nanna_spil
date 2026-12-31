@@ -18,7 +18,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     this.carried = 0;
     this.carryKey = 'apple';
     // Lille mellemrumstast over hovedet, når der er noget at gøre, hvor hun står.
-    this.hint = scene.add.image(x, y, 'key_space').setDepth(950).setVisible(false);
+    this.hint = scene.add.image(x, y, window.controller.known ? 'ctrl_button' : 'key_space').setDepth(950).setVisible(false);
     scene.tweens.add({ targets: this.hint, scale: 1.15, duration: 400, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     this.carryIcons = scene.add.container(x, y - 22);
     this.carryIcons.setDepth(900);
@@ -29,6 +29,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
 
   update() {
     const { left, right, up, down } = this.cursors;
+    const stick = window.controller.stick;
     let vx = 0;
     let vy = 0;
     if (!this.frozen) {
@@ -36,8 +37,10 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
       if (right.isDown) vx += 1;
       if (up.isDown) vy -= 1;
       if (down.isDown) vy += 1;
+      if (!vx && !vy) { vx = stick.x; vy = stick.y; }
     }
-    const len = Math.hypot(vx, vy) || 1;
+    // Piletaster giver altid fuld fart; med joysticket går hun langsommere, når hun kun skubber lidt.
+    const len = Math.max(1, Math.hypot(vx, vy));
     this.setVelocity((vx / len) * SPEED, (vy / len) * SPEED);
 
     if (vx !== 0 || vy !== 0) {
@@ -52,9 +55,31 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
 
     this.setDepth(this.y);
     this.shadow.setPosition(this.x, this.y - 1).setDepth(this.y - 1);
-    this.carryIcons.setPosition(Math.round(this.x), Math.round(this.y - 22));
+    // Hoppet er kun et billede: selve figuren bliver på jorden, så hun ikke hopper gennem vægge.
+    const lift = this.hopSprite ? Math.round(this.hopSprite.lift) : 0;
+    if (this.hopSprite) this.hopSprite.setPosition(this.x, this.y - lift).setFrame(this.frame.name).setDepth(this.y);
+    this.carryIcons.setPosition(Math.round(this.x), Math.round(this.y - 22 - lift));
     const rows = Math.ceil(this.carried / 5);
     this.hint.setPosition(Math.round(this.x), Math.round(this.y - 24 - rows * 7));
+  }
+
+  // Joystick-klik (H): figuren hopper. Det ændrer intet i spillet.
+  hop() {
+    if (this.hopSprite) return;
+    const s = this.scene.add.image(this.x, this.y, this.texture.key, this.frame.name).setOrigin(0.5, 1).setDepth(this.y);
+    s.lift = 0;
+    this.hopSprite = s;
+    this.setAlpha(0);
+    this.scene.sfx.boing();
+    this.scene.tweens.add({
+      targets: s, lift: 18, duration: 190, yoyo: true, ease: 'Quad.Out',
+      onComplete: () => { s.destroy(); this.hopSprite = null; this.setAlpha(1); },
+    });
+  }
+
+  // Skubber hun opad? Bruges til at gå ind ad en dør.
+  get pushingUp() {
+    return this.cursors.up.isDown || window.controller.stick.y < -0.5;
   }
 
   showHint(visible) {

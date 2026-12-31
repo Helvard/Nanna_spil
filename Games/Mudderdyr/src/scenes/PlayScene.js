@@ -1,6 +1,6 @@
 import { W, H, LEVELS, ANIMALS, TOWERS, TOWER_ORDER, RAIN_NEED, SHEETS, unlockedAfter } from '../data.js';
 import { Sim } from '../sim.js';
-import { ground, img, num, k, setupCamera, towards, onKeys, Bits, watchSpeed } from '../ui.js';
+import { ground, img, num, k, setupCamera, towards, onKeys, okHint, moveHint, Bits, watchSpeed } from '../ui.js';
 import { drawLevel } from '../ground.js';
 import { save, store, cleared } from '../save.js';
 import { play, toggleMute, startMusic } from '../sfx.js';
@@ -58,26 +58,32 @@ export default class PlayScene extends Phaser.Scene {
 
     this.ring = img(this, 0, 0, 'ring', 1, 5).setVisible(false);
     this.focus = img(this, 0, 0, 'focus', 1, HUD + 5);
-    this.hint = img(this, 0, 0, 'space', 0.8, HUD + 6).setVisible(false);
-    this.arrows = img(this, W / 2, H - 60, 'arrows', 1, HUD + 6).setVisible(level === 0 && !save.stars[0]);
+    this.hint = img(this, 0, 0, okHint(), 0.8, HUD + 6).setVisible(false);
+    this.arrows = img(this, W / 2, H - 60, moveHint(), 1, HUD + 6).setVisible(level === 0 && !save.stars[0]);
     this.rainShade = this.add.rectangle(0, 0, W, H, 0x3c6fa8, 0.2).setOrigin(0).setDepth(1400).setVisible(false);
     this.preview = [];
     this.go(this.nodes[level === 0 ? 2 : 0], true);
     this.showStart();
 
     this.input.on('pointerdown', (p, hit) => { this.justClosed = false; if (this.menu && !hit.length) this.closeMenu(); });
-    onKeys(this, { arrow: (x, y) => this.arrow(x, y), ok: () => this.ok(), back: () => this.back(), mute: () => this.mute() });
+    onKeys(this, { arrow: (x, y) => this.arrow(x, y), ok: () => this.ok(), back: () => this.back(), mute: () => this.mute(), fun: () => this.fun() });
     startMusic();
     this.acc = 0;
   }
 
+  fun() {                                     // joystick-klik: alle hopper af glæde. Ændrer intet i reglerne
+    play('giggle');
+    for (const n of this.nodes) if (n.t) { n.t.pop = 1; this.bits.burst('heart', n.x, n.y - 40, 2, { speed: 60, g: -40 }); }
+    for (const v of this.views.values()) v.wob = 1;
+    if (this.cur) this.bits.burst('bubble', this.cur.x, this.cur.y - 10, 5, { g: -60, size: 0.6 });
+  }
   mute() { this.soundBtn.setFrame(toggleMute() ? 'mute' : 'sound'); }
 
   // ---------- Markør ----------
   active() { return this.nodes.filter((n) => n.kind !== 'start' || (!this.sim.running && !this.sim.done)); }
   go(n, quiet) {
     this.cur = n;
-    if (!quiet) play('move');
+    if (!quiet) { play('move'); this.arrows.setVisible(false); }
     this.focus.setFrame(n.kind === 'spot' ? 'focus' : 'focusRound').setPosition(n.x, n.y - (n.t ? 8 : n.kind === 'rain' ? 6 : 0));
     this.showRing(n.t ? TOWERS[n.t.type].range : 0, n);
   }

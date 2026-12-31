@@ -62,7 +62,11 @@ export default class RaceScene extends Phaser.Scene {
     });
 
     // ESC to pause/menu
-    this.input.keyboard.on('keydown-ESC', () => this._goToMenu());
+    this.input.keyboard.on('keydown-ESC', (e) => { e.preventDefault(); this._goToMenu(); });
+
+    // Joysticket flytter også musen. Skjul den, mens der køres.
+    this.input.setDefaultCursor('none');
+    this.events.once('shutdown', () => this.input.setDefaultCursor('default'));
 
     // ── Countdown ────────────────────────────────────────────
     this.raceStarted = false;
@@ -163,6 +167,10 @@ export default class RaceScene extends Phaser.Scene {
       const car = this.cars[0];
       car.throttle = this.cursors.up.isDown   ? 1 : (this.cursors.down.isDown  ? -1 : 0);
       car.steer    = this.cursors.right.isDown ? 1 : (this.cursors.left.isDown  ? -1 : 0);
+      // Controllerens joystick, når ingen piletast er nede. Bilen kan styres blødt.
+      const stick = window.controller.stick;
+      if (!car.throttle) car.throttle = stick.y < -0.25 ? 1 : (stick.y > 0.5 ? -1 : 0);
+      if (!car.steer) car.steer = stick.x;
     }
     // Player 2 – WASD
     if (this.numHumans >= 2) {
