@@ -1,4 +1,4 @@
-import { W, H, ANIMALS } from './src/data.js';
+import { W, H, ANIMALS, LEVELS } from './src/data.js';
 import { S } from './src/ui.js';
 import { buildAtlas } from './src/art.js';
 import MapScene from './src/scenes/MapScene.js';
@@ -8,8 +8,8 @@ class Boot extends Phaser.Scene {
   constructor() { super('Boot'); }
   create() {
     buildAtlas(this, S, ANIMALS);
-    const level = new URLSearchParams(location.search).get('bane');   // ?bane=3 hopper direkte til bane 3 (til test)
-    if (level) this.scene.start('Play', { level: Math.max(0, Math.min(5, level - 1)) });
+    const level = new URLSearchParams(location.search).get('bane');   // ?bane=3 hopper direkte til bane 3 og ?bane=endless til den uden slutning (til test)
+    if (level) this.scene.start('Play', { level: level === 'endless' ? level : Math.max(0, Math.min(LEVELS.length - 1, level - 1)) });
     else this.scene.start('Map');
   }
 }

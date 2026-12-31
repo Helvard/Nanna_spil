@@ -17,7 +17,8 @@
     gemteSpil.start({
       noegle: 'mudderdyr-v1',
       arv: ['mute', 'low'],
-      beskriv: (d) => (d.stars?.some(Boolean) || d.found?.length ? { ikon: 'stjerne', dele: d.stars.map((s) => s / 3) } : null),
+      beskriv: (d) => (d.stars?.some(Boolean) || d.found?.length ? { ikon: 'stjerne', // i verden 2 er der for mange baner til en række, så dér vises antallet af stjerner
+        ...(d.stars.slice(0, 6).every(Boolean) ? { tal: d.stars.reduce((a, b) => a + b, 0) } : { dele: d.stars.slice(0, 6).map((s) => s / 3) }) } : null),
       pause: (on) => { const l = window.mudderdyr?.loop; if (l) { if (on) l.sleep(); else l.wake(); } },
     });
   </script>
@@ -28,7 +29,7 @@
 <script>
   // Serveren gemmer .js i et år. Derfor får alle spillets filer et versionsnummer på adressen.
   // Hæv VERSION ved hver ændring. Nye kodefiler skal også stå i MODULES.
-  window.MUDDERDYR_VERSION = '2026-12-31-3';
+  window.MUDDERDYR_VERSION = '2026-12-31-4';
   (function () {
     const MODULES = ['game.js', 'src/data.js', 'src/path.js', 'src/sim.js', 'src/art.js', 'src/ground.js', 'src/ui.js',
       'src/save.js', 'src/sfx.js', 'src/scenes/MapScene.js', 'src/scenes/PlayScene.js'];
