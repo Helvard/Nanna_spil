@@ -1,17 +1,17 @@
 import BootScene from './src/scenes/BootScene.js';
 import TownScene from './src/scenes/TownScene.js';
 import HudScene from './src/scenes/HudScene.js';
+import { VIEW_W, VIEW_H, K } from './src/systems/view.js';
 
-// Samme lave interne opløsning som Regnespillet (40 x 22 fliser á 16 px), skaleret op.
 // Byen vises med 2x zoom, så bilen er tydelig. Opgaveskærm og hjerter ligger i HudScene uden zoom.
+// Hvor skarpt det tegnes, afgøres i view.js.
 const config = {
   type: Phaser.AUTO,
-  width: 640,
-  height: 352,
+  width: VIEW_W * K,
+  height: VIEW_H * K,
   parent: 'game-container',
-  backgroundColor: '#6f9a2e',
-  pixelArt: true,
-  roundPixels: true,
+  backgroundColor: '#a5d66f',
+  render: { powerPreference: 'high-performance' },
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
