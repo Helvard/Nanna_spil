@@ -74,18 +74,18 @@ async function move(pit) {
   st.busy = true; const shown = st.board.slice(); st.board = shown;
   let drops = 0, held = [];
   // Lange træk går hurtigere og hurtigere. Får computeren flere ture i træk, holder den farten, så ventetiden ikke bliver lang
-  const pace = () => { const d = drops + warm; return d < 7 ? 290 : d < 16 ? 200 : d < 40 ? 125 : d < 80 ? 75 : 50; };
+  const pace = () => { const d = drops + warm; return d < 7 ? 450 : d < 16 ? 380 : d < 40 ? 290 : d < 80 ? 200 : 130; };
   for (const e of r.events) {
     if (e.type === 'lift') {
       const s = SPOTS[e.at]; held = at(e.at); held.forEach((x) => { x.held = true; x.fly = null; });
       hand = { x: s.x, y: s.y, held }; shown[e.at] = 0; sound('lift'); if (drops) hop[p] = 300;
-      fly(hand, { x: s.x, y: s.y - 46 }, 200); await wait(drops ? Math.min(320, pace() * 2) : 260); if (!alive(mine)) return;
+      fly(hand, { x: s.x, y: s.y - 46 }, 280); await wait(drops ? Math.min(480, pace() * 2) : 380); if (!alive(mine)) return;
       continue;
     }
     const s = SPOTS[e.at], ms = pace(); fly(hand, { x: s.x, y: s.y - 46 }, ms * 0.75, 14); await wait(ms * 0.7); if (!alive(mine)) return;
     const one = held.shift(); one.held = false; one.spot = e.at; shown[e.at]++; one.x = hand.x; one.y = hand.y;
     stones.push(stones.splice(stones.indexOf(one), 1)[0]);
-    settle(e.at, Math.min(200, ms)); land = { spot: e.at, t: 0 };
+    settle(e.at, Math.min(260, ms)); land = { spot: e.at, t: 0 };
     if (e.at === storeOf(p)) { sound('home'); burst(s.x, s.y, 5); } else sound('drop', drops);
     drops++; await wait(ms * 0.3); if (!alive(mine)) return;
   }
