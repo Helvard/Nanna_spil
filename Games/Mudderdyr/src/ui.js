@@ -82,3 +82,30 @@ export function onKeys(scene, h) {
     else if (e.key === 'm' || e.key === 'M') h.mute();
   });
 }
+// Hånden snapper hen til det nærmeste mål, og et klik gælder det, hånden peger på.
+//   targets()  giver { id, x, y, r } for runde mål eller { id, x, y, w, h } for kort, samt over() og down().
+//              hx og hy flytter spidsen af fingeren, så hånden ikke dækker det, hun skal se
+//   miss(x, y) kaldes ved et klik langt fra alle mål
+export function snapTo(scene, targets, miss) {
+  const EDGE = 40;                            // så langt uden for et kort fanges hånden
+  let held = null;
+  const find = (x, y) => {
+    let best = null, bs = 1;
+    for (const t of targets()) {
+      let d = t.w ? Math.hypot(Math.max(0, Math.abs(x - t.x) - t.w / 2), Math.max(0, Math.abs(y - t.y) - t.h / 2)) / EDGE : Math.hypot(x - t.x, y - t.y) / t.r;
+      if (t.id === held) d -= 0.1;            // hold lidt fast, så den ikke flimrer mellem to
+      if (d < bs) { bs = d; best = t; }
+    }
+    if (best?.id !== held) { held = best?.id ?? null; best?.over?.(); }
+    return best;
+  };
+  window.controller.snap = (cx, cy) => {
+    const b = scene.game.canvas.getBoundingClientRect(), z = b.width / W, t = find((cx - b.left) / z, (cy - b.top) / z);
+    return t && { x: b.left + (t.x + (t.hx || 0)) * z, y: b.top + (t.y + (t.hy || 0)) * z };
+  };
+  scene.input.on('pointerdown', (p) => {
+    const x = p.x / S, y = p.y / S, t = find(x, y);
+    if (t) t.down(); else miss?.(x, y);
+    window.controller.snapNow();              // et klik åbner tit nye knapper
+  });
+}

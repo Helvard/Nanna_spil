@@ -10,6 +10,7 @@ Designplan og research: https://claude.ai/artifact/8RTjfnXExwggGXjYJXMCcG
 - Piletaster flytter markøren, mellemrum (eller Enter) vælger. Musen kan det samme
 - Esc lukker en menu eller spørger, om man vil tilbage til kortet. M slår lyden til og fra
 - Controller: joysticket flytter markøren som en mus, knap 1 vælger, knap 2 er Esc, og joystick-klik (H) får alle til at hoppe
+- Hånden snapper hen til den nærmeste plads eller knap, og et klik tæt på tæller med (`snapTo` i `src/ui.js`)
 - Klik på et mudret dyr giver et lille plask
 
 ## Kode
