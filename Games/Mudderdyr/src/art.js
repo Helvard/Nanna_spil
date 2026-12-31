@@ -342,3 +342,6 @@ export function buildAtlas(scene, S, sizes) {
   for (const j of jobs) tex.add(j.k, 0, j.x, j.y, j.W, j.H);
   return { w: canvas.width, h: canvas.height };
 }
+
+// Forsiden (Games/Verden) låner dyrene.
+export { animal, muddy, HELPERS };

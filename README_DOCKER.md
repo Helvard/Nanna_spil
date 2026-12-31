@@ -50,7 +50,8 @@ docker run -p 8080:80 nanna-spil
 
 ```
 /usr/share/nginx/html/
-├── index.html                 # Main game collection page
+├── index.html                 # Nannas verden (front page, code in Games/Verden)
+├── alle-spil.html             # Old front page with every game
 ├── Games/
 │   ├── Bogstaver/
 │   │   └── Bogstavjagt/
@@ -90,7 +91,7 @@ docker-compose logs -f
 
 ### Adding New Games
 1. Add game files to appropriate `Games/` subfolder
-2. Update `index.html` to include the new game
+2. Add the game to `alle-spil.html`, and to `Games/Verden` if it belongs in Nannas verden (see its README)
 3. Rebuild: `docker-compose up --build`
 
 ### Custom Domain
