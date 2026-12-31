@@ -55,7 +55,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FEJL ') + m); if (!c) errs.pu
     await right(); ok((await p.st()).menu && !(await house()), 'knap 2 åbner pausen'); await p.waitForTimeout(100); await p.shot('5-pause');
     const n = () => p.evaluate(() => kalaha.st.board.join()); const a = await n(); await p.waitForTimeout(700); ok(a === await n(), 'trækket venter, mens der er pause');
     await right(); ok(!(await p.st()).menu, 'knap 2 igen lukker pausen'); await p.ready(); ok(await p.same(), 'og trækket gør sig færdigt');
-    await right(); await p.hit('igen'); ok((await p.st()).screen === 'hvem', 'forfra-knappen'); await right(); ok(await house(), 'på første billede viser knap 2 huset');
+    await right(); await p.hit('igen'); ok((await p.st()).screen === 'hvem', 'forfra-knappen'); await right(); ok(await p.evaluate(() => !!document.getElementById('gs-lag')), 'på første billede viser knap 2 de gemte spil'); await right();
     await p.mouse.down({ button: 'right' }); await p.waitForURL('**/index.html', { timeout: 4000 }).catch(() => {}); await p.waitForTimeout(1300); await p.mouse.up({ button: 'right' }).catch(() => {}); ok(new URL(p.url()).pathname === '/index.html', 'holdt nede går til forsiden');
     await p.context().close();
   };

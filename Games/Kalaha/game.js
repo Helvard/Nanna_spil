@@ -47,18 +47,19 @@ const burst = (x, y, n, up = 0.25) => { for (let i = 0; i < n; i++) { const a = 
 // ---------- Selve spillet ----------
 const at = (spot) => stones.filter((s) => s.spot === spot && !s.held);
 function settle(spot, ms = 180, arc = 0, skip = null) { const l = at(spot); l.forEach((s, k) => { if (s !== skip) fly(s, seat(spot, k, l.length), ms, arc); }); }
-function start() {
+function start(igen = null) {        // igen: et gemt bræt, der skal spilles videre på
   run++; fast = false; warm = 0; waits.length = 0; hand = null; sparks = []; stars = []; land = shake = winner = null;
-  Object.assign(st, { screen: 'spil', menu: false, board: newBoard(), turn: 0, busy: true, focus: 'hul3' });
+  Object.assign(st, { screen: 'spil', menu: false, board: igen ? igen.board.slice() : newBoard(), turn: igen ? igen.turn : 0, busy: true, focus: 'hul3' });
   const r = random(1 + Math.floor(Math.random() * 1e6)); stones = [];
   st.board.forEach((n, i) => { for (let k = 0; k < n; k++) stones.push({ spot: i, gem: Math.floor(r() * GEM_COUNT), x: 640, y: 387 }); });
   for (let i = 0; i < 14; i++) settle(i, 500, 60);
   backdrop([COLOR[st.who[0]], COLOR[st.who[1]]]);
-  const mine = run; wait(520).then(() => alive(mine) && nextTurn(0, true));
+  const mine = run; wait(520).then(() => alive(mine) && nextTurn(st.turn, true));
 }
 function nextTurn(p, first) {
   const changed = p !== st.turn || first;
   st.turn = p; fast = false; hop[p] = 500; st.busy = !human(p);
+  save.spil = { two: st.two, who: st.who.slice(), board: st.board.slice(), turn: p }; store();
   calmUntil = now + 350;                    // et klik, der skulle spole frem, må ikke blive til et nyt træk
   if (changed) sound('turn');
   if (st.busy) computer(); else if (!keys && mouse) pointAt(mouse); else if (!focusSpotOk()) st.focus = 'hul' + legal(st.board, p)[0];
@@ -101,7 +102,8 @@ async function finish() {
   settle(6, 700, 50); settle(13, 700, 50); sound('lift');
   await wait(1300); if (!alive(mine)) return;
   const d = st.board[6] - st.board[13]; winner = d > 0 ? 0 : d < 0 ? 1 : 2;
-  if (!st.two && d) { Object.assign(save, adjust(save, d > 0)); store(); }
+  if (!st.two && d) Object.assign(save, adjust(save, d > 0));
+  save.spil = null; store();
   st.screen = 'slut'; st.focus = 'igen'; st.busy = false; crownAt = now; calmUntil = now + 700; sound(st.two || d >= 0 ? 'win' : 'end');
   for (let i = 0; i < 6; i++) { burst(250 + Math.random() * 780, 180 + Math.random() * 120, 14); await wait(260); if (!alive(mine)) return; }
 }
@@ -146,7 +148,7 @@ function press(id) {
 }
 // Efter et skift: brug det, musen peger på, eller det første man kan vælge med tasterne
 function refocus() { if (!keys && mouse) { st.focus = hit(mouse); return; } if (st.screen === 'spil') { if (myTurn() && !focusSpotOk()) st.focus = 'hul' + legal(st.board, st.turn)[0]; } else st.focus = choices().find((c) => !c.off)?.id; }
-function newGame() { run++; hand = null; stones = []; sparks = []; stars = []; st.menu = false; st.screen = 'hvem'; st.who = [null, null]; st.focus = null; st.busy = false; calmUntil = now + 300; backdrop(); refocus(); }
+function newGame() { run++; save.spil = null; store(); hand = null; stones = []; sparks = []; stars = []; st.menu = false; st.screen = 'hvem'; st.who = [null, null]; st.focus = null; st.busy = false; calmUntil = now + 300; backdrop(); refocus(); }
 function back() {      // knap 2. Svarer falsk, når der ikke er noget at gå tilbage fra
   if (st.menu) { st.menu = false; sound('hover'); refocus(); } else if (st.screen === 'spil') { st.menu = true; st.focus = 'videre'; sound('hover'); } else if (st.screen === 'figur') { sound('hover'); if (st.who[0] !== null) { st.who[0] = null; refocus(); } else newGame(); } else if (st.screen === 'slut') newGame(); else return false;
   dirty = true; return true;
@@ -272,10 +274,12 @@ function draw() {
 let last = now, drawn = 0;
 function frame(t) {
   const dt = Math.min(60, t - last); last = now = t;
+  if (window.gemteSpil?.aaben) { requestAnimationFrame(frame); return; }
   const moving = step(dt);
   if (moving || dirty || t - drawn > 125) { dirty = false; drawn = t; draw(); }
   requestAnimationFrame(frame);
 }
 resize(); refocus();
+if (save.spil) { st.two = !!save.spil.two; st.who = save.spil.who.slice(); start(save.spil); }        // spil videre, hvor hun slap
 requestAnimationFrame(frame);
 window.kalaha = { st, save, choices, view, get stones() { return stones; }, get hand() { return hand; } };       // til prøverne

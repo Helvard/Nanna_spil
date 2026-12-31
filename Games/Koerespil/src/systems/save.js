@@ -1,6 +1,7 @@
 // Fremskridt gemmes kun lokalt i browseren.
 
-const KEY = 'koerespil-v1';
+// Hvilket af de tre gemte spil det er, bestemmer faelles/gemte-spil.js.
+const KEY = window.gemteSpil?.noegle || 'koerespil-v1';
 
 export function loadSave() {
   try {

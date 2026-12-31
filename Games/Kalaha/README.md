@@ -21,7 +21,8 @@ Modstanderen har 5 niveauer (pyramiderne). To sejre i træk gør den dygtigere, 
 
 - `src/rules.js` er reglerne og `src/ai.js` modstanderen, begge uden grafik
 - `src/art.js` tegner alt i kode, `src/view.js` bestemmer hvor alting ligger, og `game.js` er selve spillet
-- Niveau og lyd gemmes i browseren under `kalaha-v2`
+- Niveau, lyd og det bræt, hun er i gang med, gemmes i browseren under `kalaha-v2`. Åbner hun spillet igen, fortsætter hun på brættet
+- Der er tre gemte spil, se `Games/faelles/gemte-spil.js`
 
 ## Når noget ændres
 

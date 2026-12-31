@@ -18,7 +18,7 @@ Designplan og research: https://claude.ai/artifact/8RTjfnXExwggGXjYJXMCcG
 - `src/sim.js`: reglerne, helt uden grafik
 - `src/art.js` og `src/ground.js`: al grafik tegnes i kode ved start (ingen billedfiler)
 - `src/scenes/`: kortet og selve banen
-- Fremskridt gemmes i browseren under `mudderdyr-v1`
+- Fremskridt gemmes i browseren under `mudderdyr-v1`. Der er tre gemte spil, se `Games/faelles/gemte-spil.js`
 
 ## Når noget ændres
 

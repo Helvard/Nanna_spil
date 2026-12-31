@@ -9,7 +9,16 @@
     html, body { height: 100%; background: #efc87a; overflow: hidden; touch-action: none; }
     canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
   </style>
-  <script src="../faelles/controller.js?v=2"></script>
+  <script src="../faelles/controller.js?v=3"></script>
+  <script src="../faelles/gemte-spil.js?v=1"></script>
+  <script>
+    // Kortet viser modstanderens niveau. Lyden følger med over i et nyt spil.
+    gemteSpil.start({
+      noegle: 'kalaha-v2',
+      arv: ['mute'],
+      beskriv: (d) => (d.spil || d.streak || d.level > 1 ? { ikon: 'pyramide', dele: [1, 2, 3, 4, 5].map((n) => (n <= (d.level || 1) ? 1 : 0)) } : null),
+    });
+  </script>
 </head>
 <body>
 <canvas id="bag"></canvas>
@@ -17,7 +26,7 @@
 <script>
   // Serveren gemmer .js i et år. Derfor får alle spillets filer et versionsnummer på adressen.
   // Hæv VERSION ved hver ændring. Nye kodefiler skal også stå i MODULES.
-  window.KALAHA_VERSION = '2026-12-31-2';
+  window.KALAHA_VERSION = '2026-12-31-3';
   (function () {
     const MODULES = ['game.js', 'src/rules.js', 'src/ai.js', 'src/art.js', 'src/view.js', 'src/save.js', 'src/sfx.js'];
     const v = '?v=' + window.KALAHA_VERSION;

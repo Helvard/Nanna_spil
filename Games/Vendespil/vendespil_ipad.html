@@ -419,7 +419,15 @@
             display: block;
         }
     </style>
-  <script src="../faelles/controller.js?v=2"></script>
+  <script src="../faelles/controller.js?v=3"></script>
+  <script src="../faelles/gemte-spil.js?v=1"></script>
+  <script>
+    // Kortet viser, hvor mange par der er fundet i det spil, der er i gang.
+    gemteSpil.start({
+      noegle: 'vendespil-v1',
+      beskriv: (d) => (d.spil ? { ikon: 'pote', tal: d.spil.fundet.length } : null),
+    });
+  </script>
 </head>
 <body>
     <div class="container">
@@ -499,6 +507,22 @@
         let totalMoves = 0;
         let gameStartTime = 0;
 
+        // GEM: antal par, spillere og det spil, der er i gang. Gemmes, hver gang to kort er vendt.
+        const KEY = gemteSpil.noegle;
+        let fundet = [];        // [billede, spiller] for hvert fundet par
+        let saved = {};
+        try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* start forfra */ }
+        function storeGame(active) {
+            saved = {
+                numPairs, gameMode,
+                spil: active ? {
+                    kort: cards.map(c => CARD_IMAGES.indexOf(c.image)), fundet,
+                    spiller: currentPlayer, flyt: totalMoves, tid: Date.now() - gameStartTime
+                } : null
+            };
+            try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* ingen lagring */ }
+        }
+
         // Touch optimization
         let touchTimeout;
 
@@ -514,6 +538,7 @@
             }
 
             // Reset spillet
+            fundet = [];
             matchedPairs = 0;
             currentPlayer = 1;
             scores = { player1: 0, player2: 0 };
@@ -527,9 +552,30 @@
 
             // Opret kort
             createCards();
+            storeGame(true);
+            showGame();
+        }
 
+        // Spil videre på det gemte spil
+        function resumeGame(s) {
+            numPairs = saved.numPairs;
+            gameMode = saved.gameMode;
+            fundet = s.fundet;
+            matchedPairs = fundet.length;
+            currentPlayer = s.spiller;
+            totalMoves = s.flyt;
+            gameStartTime = Date.now() - s.tid;
+            for (const [, p] of fundet) if (gameMode === 'two') scores[`player${p}`]++;
+            const done = new Set(fundet.map(f => f[0]));
+            cards = s.kort.map((i, index) => ({ id: index, image: CARD_IMAGES[i], matched: done.has(i) }));
+            renderCards();
+            showGame();
+        }
+
+        function showGame() {
             // Opret spillerområder
             createPlayerAreas();
+            for (const [i, p] of fundet) addCardToPlayerArea(CARD_IMAGES[i], p);
 
             // Skjul start skærm, vis spil skærm
             document.getElementById('startScreen').style.display = 'none';
@@ -547,9 +593,6 @@
         function createCards() {
             console.log('Creating cards for iPad...');
             
-            const gameBoard = document.getElementById('gameBoard');
-            gameBoard.innerHTML = '';
-
             // Vælg billeder baseret på antal par
             const selectedImages = CARD_IMAGES.slice(0, numPairs);
             
@@ -563,6 +606,13 @@
                 }));
 
             console.log('Cards created:', cards.length);
+            renderCards();
+        }
+
+        // Tegner kortene, som de ligger nu. Fundne kort er stadig fundet.
+        function renderCards() {
+            const gameBoard = document.getElementById('gameBoard');
+            gameBoard.innerHTML = '';
 
             // Beregn grid størrelse baseret på skærmstørrelse
             const screenWidth = window.innerWidth;
@@ -586,7 +636,8 @@
             // Opret kort elementer
             cards.forEach((card, index) => {
                 const cardElement = document.createElement('div');
-                cardElement.className = 'card';
+                cardElement.className = card.matched || flippedCards.some(f => f.index === index) ? 'card flipped' : 'card';
+                if (card.matched) cardElement.classList.add('matched');
                 cardElement.dataset.index = index;
                 
                 // Touch event handlers for iPad
@@ -727,9 +778,12 @@
                     if (gameMode === 'two') {
                         scores[`player${currentPlayer}`]++;
                         addCardToPlayerArea(card1.image, currentPlayer);
+                        fundet.push([CARD_IMAGES.indexOf(card1.image), currentPlayer]);
                     } else {
                         addCardToPlayerArea(card1.image, 1);
+                        fundet.push([CARD_IMAGES.indexOf(card1.image), 1]);
                     }
+                    storeGame(matchedPairs < numPairs);
 
                     showCelebration('🎉 Godt klaret! 🎉');
                     flippedCards = [];
@@ -766,6 +820,7 @@
                     }
 
                     canFlip = true;
+                    storeGame(true);
                     updateGameInfo();
                 }, 1000);
             }
@@ -832,6 +887,7 @@
         }
 
         function restartGame() {
+            storeGame(false);
             document.getElementById('gameScreen').style.display = 'none';
             document.getElementById('startScreen').style.display = 'block';
             document.getElementById('celebration').textContent = '';
@@ -840,7 +896,7 @@
         // Handle window resize for responsive layout
         window.addEventListener('resize', () => {
             if (document.getElementById('gameScreen').style.display === 'block') {
-                createCards();
+                renderCards();
             }
         });
 
@@ -850,6 +906,15 @@
                 e.preventDefault(); // Prevent zoom on multi-touch
             }
         }, { passive: false });
+
+        // Sidste valg står klar, og et spil, der er i gang, fortsætter
+        if (saved.numPairs) {
+            document.getElementById('numPairs').value = saved.numPairs;
+            document.getElementById('gameMode').value = saved.gameMode;
+        }
+        if (saved.spil) {
+            try { resumeGame(saved.spil); } catch (e) { console.warn('Kunne ikke spille videre', e); restartGame(); }
+        }
 
         console.log('iPad optimized vendespil loaded successfully!');
     </script>

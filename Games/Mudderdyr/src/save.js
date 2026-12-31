@@ -1,5 +1,5 @@
-// Fremskridt gemmes kun i browseren.
-const KEY = 'mudderdyr-v1';
+// Fremskridt gemmes kun i browseren. Hvilket af de tre gemte spil det er, bestemmer faelles/gemte-spil.js.
+const KEY = window.gemteSpil?.noegle || 'mudderdyr-v1';
 const fresh = () => ({ stars: [0, 0, 0, 0, 0, 0], found: [], mute: false, low: false });
 let data = fresh();
 try { data = { ...data, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* ingen lagring: spil videre uden */ }
