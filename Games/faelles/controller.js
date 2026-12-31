@@ -48,6 +48,7 @@
       return p ? { x: bend(p.axes[0]), y: bend(p.axes[1]) } : { x: 0, y: 0 };
     },
     direct,
+    finger: false,        // sættes af et spil, der styres med fingrene (Kørespil på iPad): så er et tryk ikke mellemrum
     snap: null, snapNow() {},
     // Har computeren nogensinde haft controlleren i? Så vises joystick og knap i stedet for taster.
     get known() { return known; },
@@ -65,7 +66,7 @@
   // ---------- Knap 1 i spil uden mus ----------
   if (direct) {
     let down = false;
-    addEventListener('mousedown', (e) => { if (e.button === 0) { down = true; key('keydown', ' ', 32); } }, true);
+    addEventListener('mousedown', (e) => { if (e.button === 0 && !window.controller.finger) { down = true; key('keydown', ' ', 32); } }, true);
     addEventListener('mouseup', (e) => { if (e.button === 0 && down) { down = false; key('keyup', ' ', 32); } }, true);
     const st = document.createElement('style');
     st.textContent = 'html, body, canvas { cursor: none !important; }';

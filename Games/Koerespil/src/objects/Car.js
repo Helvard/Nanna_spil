@@ -1,17 +1,19 @@
-// Bilen hun styrer. Almindelig bilstyring: op = gas, ned = bremse/bak, venstre/højre drejer.
-// Rattet drejer gradvist og retter selv op, når tasten slippes, ligesom forhjulene på en rigtig bil.
+// Bilen hun styrer. Den kører, hvor hun peger: skubber hun mod højre, kører den mod højre på skærmen.
+// Bilen svinger sig selv blødt rundt og holder, når hun slipper. Den behøver aldrig bakke.
 // Tegningen drejer frit med bilen (se car i src/art/things.js), så den aldrig peger skævt.
 
-const ACCEL = 150;        // px/s² når hun giver gas
-const BRAKE = 280;        // px/s² når hun bremser
+import { touchStick } from '../systems/touch.js';
+
+const ACCEL = 150;        // px/s² når den sætter i gang
+const BRAKE = 240;        // px/s² når den skal ned i fart (græs, skarpe sving)
 const FRICTION = 180;     // px/s² når hun slipper (stopper på godt et halvt sekund)
 const MAX_ROAD = 115;     // topfart på vejen
 const MAX_GRASS = 55;     // topfart på græs
 const MAX_OFFROAD = 80;   // topfart på græs og i mudder med terrænhjul
-const MAX_REVERSE = 40;
-const TURN = 2.8;         // radianer/s ved fuld fart
-const WHEEL_IN = 6;       // pr. sekund: så hurtigt rattet drejes helt ud (1/6 s)
-const WHEEL_OUT = 10;     // pr. sekund: så hurtigt rattet retter op, når tasten slippes
+const MAX_WALL = 40;      // topfart, mens den glider langs et hus eller et træ
+const TURN = 5;           // radianer/s, når den skal langt rundt
+const TURN_EASE = 7;      // jo mindre der er igen, jo blødere drejer den det sidste stykke
+const DEAD = 0.15;        // så lidt må joysticket være skævt, uden at bilen kører
 
 export default class Car extends Phaser.Physics.Arcade.Sprite {
   constructor(scene, x, y, angle = 0) {
@@ -26,7 +28,7 @@ export default class Car extends Phaser.Physics.Arcade.Sprite {
 
     this.heading = angle;   // radianer, 0 = mod højre
     this.speed = 0;
-    this.wheel = 0;         // rattets udslag, -1 (venstre) til 1 (højre)
+    this.moving = 0;        // så hurtigt den faktisk flytter sig (0, når den skubber mod en mur)
     this.frozen = false;
     this.cursors = scene.input.keyboard.createCursorKeys();
 
@@ -44,46 +46,44 @@ export default class Car extends Phaser.Physics.Arcade.Sprite {
     this.updateFrame();
   }
 
+  // Den vej, hun peger: joystick, piletaster eller finger på iPad.
+  steering() {
+    const { left, right, up, down } = this.cursors;
+    const stick = window.controller.stick;
+    return {
+      x: stick.x + touchStick.x + (right.isDown ? 1 : 0) - (left.isDown ? 1 : 0),
+      y: stick.y + touchStick.y + (down.isDown ? 1 : 0) - (up.isDown ? 1 : 0),
+    };
+  }
+
+  measure(dt) {
+    if (dt > 0 && this.lastX !== undefined) {
+      const v = Math.hypot(this.x - this.lastX, this.y - this.lastY) / dt;
+      this.moving += (v - this.moving) * Math.min(1, dt * 10);
+    }
+    this.lastX = this.x;
+    this.lastY = this.y;
+  }
+
   // `ground` er 'road', 'grass' eller 'mud'.
   update(dt, ground) {
-    const { left, right, up, down } = this.cursors;
+    this.measure(dt);
     let max = MAX_ROAD;
     if (ground !== 'road') max = this.hasWheels ? MAX_OFFROAD : MAX_GRASS;
-    // Controllerens joystick styrer blødt: lidt frem er langsom kørsel, helt frem er fuld fart.
-    const stick = window.controller.stick;
-    const push = up.isDown ? 1 : Phaser.Math.Clamp((-stick.y - 0.15) / 0.5, 0, 1);
-    const gas = !this.frozen && push > 0;
-    const brake = !this.frozen && !gas && (down.isDown || stick.y > 0.5);
-    if (gas) max *= 0.4 + 0.6 * push;
 
-    if (gas) {
-      this.speed += ACCEL * dt;
-    } else if (brake) {
-      this.speed -= (this.speed > 0 ? BRAKE : ACCEL * 0.6) * dt;
-    } else {
-      const f = Math.min(Math.abs(this.speed), FRICTION * dt);
-      this.speed -= Math.sign(this.speed) * f;
+    const want = this.steering();
+    // Lidt frem er langsom kørsel, helt frem er fuld fart.
+    const push = this.frozen ? 0 : Phaser.Math.Clamp((Math.hypot(want.x, want.y) - DEAD) / 0.5, 0, 1);
+    let goal = 0;
+    if (push > 0) {
+      const diff = Phaser.Math.Angle.Wrap(Math.atan2(want.y, want.x) - this.heading);
+      const turn = Phaser.Math.Clamp(diff * TURN_EASE, -TURN, TURN) * dt;
+      this.heading = Phaser.Math.Angle.Wrap(this.heading + (Math.abs(turn) > Math.abs(diff) ? diff : turn));
+      // Peger bilen forkert, kører den langsomt, til den er kommet rundt. Så svinger den på et lille stykke.
+      goal = max * (0.4 + 0.6 * push) * Math.max(0.2, Math.cos(diff));
     }
-    // Kører hun fra vejen ud på græsset, bremser bilen blødt ned til græs-fart.
-    if (this.speed > max) this.speed = Math.max(max, this.speed - 200 * dt);
-    if (this.speed < -MAX_REVERSE) this.speed = -MAX_REVERSE;
-
-    if (!this.frozen) {
-      let steer = stick.x;
-      if (left.isDown) steer -= 1;
-      if (right.isDown) steer += 1;
-      steer = Phaser.Math.Clamp(steer, -1, 1);
-      // Rattet går gradvist ud mod tasten og retter hurtigt op, når den slippes.
-      // Bilen kører så ligeud i den retning, den peger i lige nu.
-      const rate = steer === 0 ? WHEEL_OUT : WHEEL_IN;
-      const d = steer - this.wheel;
-      this.wheel += Math.sign(d) * Math.min(Math.abs(d), rate * dt);
-    } else {
-      this.wheel = 0;
-    }
-    // Rattet virker kun, når bilen ruller, og drejer modsat når den bakker.
-    const grip = Phaser.Math.Clamp(Math.abs(this.speed) / 35, 0, 1);
-    this.heading += this.wheel * TURN * grip * Math.sign(this.speed || 1) * dt;
+    if (this.speed < goal) this.speed = Math.min(goal, this.speed + ACCEL * dt);
+    else this.speed = Math.max(goal, this.speed - (push > 0 ? BRAKE : FRICTION) * dt);
 
     this.setVelocity(Math.cos(this.heading) * this.speed, Math.sin(this.heading) * this.speed);
     this.updateFrame();
@@ -99,13 +99,14 @@ export default class Car extends Phaser.Physics.Arcade.Sprite {
     if (this.lamps) this.lamps.setPosition(this.x, this.y).setRotation(this.rotation).setDepth(this.y + 8.5);
   }
 
-  // Kaldt når bilen rammer et hus eller et træ: blødt stop, ingen skade.
+  // Kaldt når bilen rammer et hus eller et træ: den glider langsomt langs kanten, ingen skade.
   bump() {
-    this.speed *= 0.5;
+    this.speed = Math.min(this.speed, MAX_WALL);
   }
 
+  // Skubber hun mod en mur uden at komme videre, holder bilen også stille.
   get isStopped() {
-    return Math.abs(this.speed) < 14;
+    return Math.min(this.speed, this.moving) < 14;
   }
 
   showPassenger(name, itemKey = null) {

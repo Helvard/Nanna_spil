@@ -158,11 +158,8 @@ export default class TownScene extends Phaser.Scene {
     // Mellemrum eller Enter: tag opgaven, eller køb i garagen.
     // Holder hun ved garagen og har råd, køber hun; ellers tager hun opgaven.
     const press = () => {
-      if (this.atHome) { this.buyDeco(); return; }
       const canBuy = this.atGarage && this.save.hearts >= this.offerFor(this.nextUpgrade()).price;
-      if (canBuy) this.buyUpgrade();
-      else if (this.phase === 'offer') this.acceptTask();
-      else if (this.atGarage) this.buyUpgrade();
+      if (this.phase === 'offer' && !this.atHome && !canBuy) this.pressTask(); else this.pressShop();
     };
     this.input.keyboard.on('keydown-SPACE', press);
     this.input.keyboard.on('keydown-ENTER', press);
@@ -188,6 +185,16 @@ export default class TownScene extends Phaser.Scene {
     this.atGarage = false;
     this.lastMudHit = 0;
     this.time.delayedCall(600, () => this.offerTask());
+  }
+
+  // På iPad trykker hun direkte på opgaven eller på det, hun vil købe (se HudScene).
+  pressTask() {
+    if (this.phase === 'offer') this.acceptTask();
+  }
+
+  pressShop() {
+    if (this.atHome) this.buyDeco();
+    else if (this.atGarage) this.buyUpgrade();
   }
 
   // --- Personer og ting ---

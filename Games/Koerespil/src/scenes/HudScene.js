@@ -2,13 +2,15 @@
 // Ingen tekst: opgaven vises som "vennen -> pil -> stedet".
 
 import { setupCamera, watchSpeed, VIEW_W, VIEW_H, K } from '../systems/view.js';
+import { isIPad, startTouch } from '../systems/touch.js';
 
 const MAX_PRICE = 6;
 const FULL = 2; // tegningerne er lavet til byens 2x zoom, så her på skærmen er 2 deres rigtige størrelse
 const KEY = 1.2;
 
-// Hjælpen viser controllerens knap, når den har været i brug, og ellers tasten.
-const OK_KEY = () => (window.controller.known ? 'ctrl_button' : 'key_space');
+// Hjælpen viser controllerens knap, når den har været i brug, en finger på iPad og ellers tasten.
+const hint = (ctrl, touch, key) => (window.controller.known ? ctrl : isIPad ? touch : key);
+const OK_KEY = () => hint('ctrl_button', 'touch_tap', 'key_space');
 
 export default class HudScene extends Phaser.Scene {
   constructor() {
@@ -61,8 +63,8 @@ export default class HudScene extends Phaser.Scene {
     this.keyHint = img(this.panel.x, 84, OK_KEY(), KEY).setVisible(false);
     this.tweens.add({ targets: [this.shopKey, this.keyHint], scale: KEY * 1.15, duration: 400, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
 
-    // Første gang: piletasterne vises og vipper, indtil hun giver gas.
-    this.arrowsHint = img(w / 2, VIEW_H - 50, window.controller.known ? 'ctrl_stick' : 'key_arrows').setVisible(false);
+    // Første gang: piletasterne (eller joystick/finger) vises og vipper, indtil hun giver gas.
+    this.arrowsHint = img(w / 2, VIEW_H - 50, hint('ctrl_stick', 'touch_drag', 'key_arrows')).setVisible(false);
     this.tweens.add({ targets: this.arrowsHint, y: '-=4', duration: 450, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
 
     const town = this.scene.get('Town');
@@ -76,6 +78,19 @@ export default class HudScene extends Phaser.Scene {
     town.events.on('garage-close', this.onGarageClose, this);
     town.events.on('garage-too-poor', this.onTooPoor, this);
     town.events.on('upgrade-bought', this.onUpgradeBought, this);
+
+    startTouch({ tap: (x, y) => this.tap(town, x, y), honk: () => town.honk() });
+  }
+
+  // iPad: et tryk på opgaven tager den, og et tryk på det, garagen sælger, køber det. Felterne er lidt større
+  // end billederne, så de er lette at ramme. Svarer false, når der ikke er noget at trykke på.
+  tap(town, clientX, clientY) {
+    const r = this.game.canvas.getBoundingClientRect();
+    const x = ((clientX - r.left) / r.width) * VIEW_W;
+    const y = ((clientY - r.top) / r.height) * VIEW_H;
+    if (this.keyHint.visible && x > VIEW_W - 180 && y < 116) { town.pressTask(); return true; }
+    if (this.shop.visible && Math.abs(x - this.shop.x) < 110 && y > this.shop.y - 60) { town.pressShop(); return true; }
+    return false;
   }
 
   setHearts(hearts) {
