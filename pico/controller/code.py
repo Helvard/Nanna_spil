@@ -17,6 +17,8 @@ from adafruit_hid.keycode import Keycode
 from adafruit_hid.mouse import Mouse
 
 # --- Ret her, hvis noget vender forkert -------------------------------------
+KNAP1 = board.GP13  # ja / venstreklik. Byt de to om, hvis knapperne sidder omvendt
+KNAP2 = board.GP14  # tilbage / højreklik
 BYT_XY = False      # True, hvis op/ned og venstre/højre er byttet om
 VEND_X = False      # True, hvis venstre og højre er byttet om
 VEND_Y = False      # True, hvis op og ned er byttet om
@@ -68,8 +70,8 @@ gamepad = next((d for d in usb_hid.devices if d.usage_page == 0x01 and d.usage =
 
 akse_x = analogio.AnalogIn(board.GP26)
 akse_y = analogio.AnalogIn(board.GP27)
-knap1 = Knap(board.GP14)
-knap2 = Knap(board.GP13)
+knap1 = Knap(KNAP1)
+knap2 = Knap(KNAP2)
 klik = Knap(board.GP15)
 
 time.sleep(0.2)

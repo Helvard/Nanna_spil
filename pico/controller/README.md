@@ -4,8 +4,8 @@ Et joystick og to knapper på en Raspberry Pi Pico med CircuitPython. Computeren
 
 | Del | Pin | Sender | Betyder i alle spil |
 | --- | --- | --- | --- |
-| Knap 1 | GP14 | Venstreklik | Ja / gør det |
-| Knap 2 | GP13 | Højreklik | Tilbage. Holdes den nede i godt et sekund, kommer hun til forsiden |
+| Knap 1 | GP13 | Venstreklik | Ja / gør det |
+| Knap 2 | GP14 | Højreklik | Tilbage. Holdes den nede i godt et sekund, kommer hun til forsiden |
 | Joystick-klik | GP15 | Tasten H | Noget sjovt, som aldrig ændrer noget i spillet |
 | Joystick | GP26 (X), GP27 (Y) | Mus og gamepad | Flytter markøren, eller styrer bilen/figuren direkte |
 

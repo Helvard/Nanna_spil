@@ -96,14 +96,14 @@ assert len(usb.devices) == 3
 assert koer(({}, 50)) == [("pad", 0, 0, 0)], "i hvile sendes kun nulstillingen"
 assert koer(({"GP26": 33500}, 50)) == [("pad", 0, 0, 0)], "lidt slinger tæller ikke"
 
-ud = koer(({}, 3), ({"GP14": False}, 5), ({"GP14": True}, 5), ({"GP13": False}, 5), ({"GP13": True}, 5))
+ud = koer(({}, 3), ({"GP13": False}, 5), ({"GP13": True}, 5), ({"GP14": False}, 5), ({"GP14": True}, 5))
 assert [u for u in ud if u[0] in ("ned", "op")] == [("ned", 1), ("op", 1), ("ned", 2), ("op", 2)]
 assert ("pad", 1, 0, 0) in ud and ("pad", 2, 0, 0) in ud
 
 ud = koer(({}, 3), ({"GP15": False}, 200), ({"GP15": True}, 5))
 assert [u for u in ud if u[0] == "tast"] == [("tast", "H")], "holdt nede giver kun ét H"
 
-assert not [u for u in koer(({}, 3), ({"GP14": False}, 1), ({"GP14": True}, 5)) if u[0] == "ned"], "ét enkelt prel tæller ikke"
+assert not [u for u in koer(({}, 3), ({"GP13": False}, 1), ({"GP13": True}, 5)) if u[0] == "ned"], "ét enkelt prel tæller ikke"
 
 ud = koer(({}, 3), ({"GP26": 65535}, 100))
 assert ("pad", 0, 127, 0) in ud
