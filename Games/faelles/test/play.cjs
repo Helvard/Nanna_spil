@@ -112,7 +112,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FEJL ') + m); if (!c) errs.pu
   }
 
   // Resten er almindelige musespil: hent dem, og prøv knap 2 og H
-  if (run('resten')) for (const f of ['Games/Bogstaver/stav.html', 'Games/Farvelæg/farvelæg.html', 'Games/Kortspil/krig.html', 'Games/Kortspil/mini10000.html', 'Games/Kalaha/kalaha_new.html',
+  if (run('resten')) for (const f of ['Games/Bogstaver/stav.html', 'Games/Farvelæg/farvelæg.html', 'Games/Kortspil/krig.html', 'Games/Kortspil/mini10000.html', 'Games/Kalaha/index.html',
     'Games/Vendespil/vendespil_ipad.html', 'Games/Racerspil/index.html', 'Games/Bogstaver/Bogstavjagt/index.html']) {
     const p = await open(f); await p.waitForTimeout(600);
     await p.right(); await p.waitForTimeout(80); const h = await p.house();
