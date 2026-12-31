@@ -84,7 +84,7 @@ def koer(*trin):
     pins.update(GP26=32768, GP27=32768, GP13=True, GP14=True, GP15=True)
     plan[:] = [f for aendr, n in trin for f in [lambda a=aendr: pins.update(a)] + [lambda: None] * (n - 1)]
     try:
-        runpy.run_path(str(HER / "code.py"))
+        runpy.run_path(str(HER / "code.py"), {"next": lambda it: next(it)})   # next() har ingen standardværdi i CircuitPython
     except Stop:
         pass
     return list(log)

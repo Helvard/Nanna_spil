@@ -66,7 +66,10 @@ def udslag(akse, midte):
 
 mus = Mouse(usb_hid.devices)
 tastatur = Keyboard(usb_hid.devices)
-gamepad = next((d for d in usb_hid.devices if d.usage_page == 0x01 and d.usage == 0x05), None)
+gamepad = None                           # findes kun, når boot.py har kørt
+for enhed in usb_hid.devices:
+    if enhed.usage_page == 0x01 and enhed.usage == 0x05:
+        gamepad = enhed
 
 akse_x = analogio.AnalogIn(board.GP26)
 akse_y = analogio.AnalogIn(board.GP27)
