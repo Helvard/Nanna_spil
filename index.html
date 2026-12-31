@@ -8,11 +8,10 @@
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body { height: 100%; background: #3f7a35; overflow: hidden; touch-action: none; }
     canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-    /* En stor pil, der er let at følge. Styrer joysticket hende direkte, er pilen væk */
-    #spil { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='48' viewBox='0 0 44 48'%3E%3Cpath d='M4 3 L4 38 L13 30 L20 45 L28 41 L21 27 L34 26 Z' fill='%23fff' stroke='%234a2c1d' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E") 4 3, pointer; }
-    .pind #spil { cursor: none; }
+    /* Styrer joysticket hende direkte, er hånden væk */
+    .pind, .pind * { cursor: none !important; }
   </style>
-  <script src="Games/faelles/controller.js?v=1"></script>
+  <script src="Games/faelles/controller.js?v=2"></script>
 </head>
 <body>
 <canvas id="bag"></canvas>
