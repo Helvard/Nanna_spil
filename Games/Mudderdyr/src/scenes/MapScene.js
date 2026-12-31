@@ -14,6 +14,7 @@ export default class MapScene extends Phaser.Scene {
     setupCamera(this);
     this.open = Math.min(cleared(), LEVELS.length - 1);
     this.leaving = false;
+    window.gemteSpil?.vis(true);
     ground(this, (c) => {
       const rand = rng(5), th = THEMES.meadow;
       baseGround(c, th, rand);
@@ -91,6 +92,7 @@ export default class MapScene extends Phaser.Scene {
   ok() {
     if (this.leaving) return;
     this.leaving = true;
+    window.gemteSpil?.vis(false);
     play('wave');
     this.cameras.main.fadeOut(220, 255, 250, 240);
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Play', { level: this.cur.i }));

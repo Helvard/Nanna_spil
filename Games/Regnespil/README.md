@@ -53,7 +53,7 @@ der skal væk og fodre med resten. Senere er der lidt flere æbler, end der skal
 | F9 | Forældre: klar alle destinationer i zonen (på hovedkortet: i den næste uklarede zone) |
 | Shift + F10 | Forældre: nulstil alt fremskridt |
 
-Fremskridt gemmes i browserens `localStorage` (nøgle `regnespil-v2`). Kører kiosk-Chromium
+Fremskridt gemmes i browserens `localStorage` (nøgle `regnespil-v2`). Der er tre gemte spil, se `Games/faelles/gemte-spil.js`. Kører kiosk-Chromium
 i incognito, forsvinder det ved genstart.
 
 Controlleren virker også: joystick = gå, knap 1 = mellemrum, knap 2 = Esc, joystick-klik = H (se `pico/controller/README.md`).

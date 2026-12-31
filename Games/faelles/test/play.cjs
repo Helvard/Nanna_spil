@@ -32,6 +32,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FEJL ') + m); if (!c) errs.pu
       return c === 'none' ? 'væk' : !c.includes('data:image/svg') ? c : c.includes('scale(1)') ? 'stor' : 'trykket';
     });
     p.tegnet = () => p.evaluate(() => { const r = document.getElementById('controller-haand')?.getBoundingClientRect(); return r ? [r.x + 28, r.y + 6] : [NaN, NaN]; });
+    p.valg = () => p.evaluate(() => !!document.getElementById('gs-lag'));       // de tre gemte spil
     p.fun = () => p.evaluate(() => document.querySelectorAll('.controller-sjov').length);
     return p;
   };
@@ -69,7 +70,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FEJL ') + m); if (!c) errs.pu
     await p.waitForFunction(() => window.koerespil?.scene.getScene('Town')?.phase === 'offer', null, { timeout: 20000 });
     const s = () => p.evaluate(() => { const t = koerespil.scene.getScene('Town'); return { phase: t.phase, v: t.car.speed, h: t.car.heading, x: t.car.x, honk: window.__honk || 0 }; });
     await p.waitForTimeout(500); await p.shot('koerespil-opgave');
-    await p.right(); await p.waitForTimeout(100); ok(await p.house(), 'Kørespil: kort tryk på knap 2 viser huset'); await p.waitForTimeout(1000); ok(!(await p.house()), '... og det forsvinder igen');
+    await p.right(); await p.waitForTimeout(100); ok(await p.valg(), 'Kørespil: kort tryk på knap 2 viser de gemte spil'); await p.right(); ok(!(await p.valg()), '... og et til lukker dem');
     ok((await s()).phase === 'offer', 'Kørespil: knap 2 tager ikke opgaven');
     await p.mouse.down(); await p.waitForTimeout(60); await p.mouse.up(); ok((await s()).phase === 'pickup', 'Kørespil: knap 1 tager opgaven'); ok(await p.hand() === 'væk', 'Kørespil: ingen markør');
     await p.waitForTimeout(300); await p.shot('koerespil-joystick');
@@ -107,7 +108,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FEJL ') + m); if (!c) errs.pu
     const p = await open('Games/Mudderdyr/index.html?skala=1');
     await p.waitForFunction(() => window.mudderdyr?.scene.isActive('Map'), null, { timeout: 20000 }); await p.waitForTimeout(400); await p.shot('mudderdyr-kort');
     const at = (x, y) => p.evaluate(([x, y]) => { const r = document.querySelector('canvas').getBoundingClientRect(); return [r.x + x * r.width / 960, r.y + y * r.height / 600]; }, [x, y]);
-    await p.right(); await p.waitForTimeout(100); ok(await p.house(), 'Mudderdyr: knap 2 på kortet viser huset');
+    await p.right(); await p.waitForTimeout(100); ok(await p.valg(), 'Mudderdyr: knap 2 på kortet viser de gemte spil'); await p.right();
     await p.mouse.move(...await at(112, 290)); await p.mouse.down(); await p.mouse.up();
     await p.waitForFunction(() => mudderdyr.scene.isActive('Play')); await p.waitForTimeout(700); await p.shot('mudderdyr-hjaelp');
     const s = () => p.evaluate(() => { const g = mudderdyr.scene.getScene('Play'); return { menu: !!g.menu, towers: g.sim.towers.filter(Boolean).length, drops: g.sim.drops, arrows: g.arrows.visible, spot: [g.nodes[0].x, g.nodes[0].y] }; });
@@ -137,10 +138,10 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FEJL ') + m); if (!c) errs.pu
   if (run('resten')) for (const f of ['Games/Bogstaver/stav.html', 'Games/Farvelæg/farvelæg.html', 'Games/Kortspil/krig.html', 'Games/Kortspil/mini10000.html', 'Games/Kalaha/index.html',
     'Games/Vendespil/vendespil_ipad.html', 'Games/Racerspil/index.html', 'Games/Bogstaver/Bogstavjagt/index.html']) {
     const p = await open(f); await p.waitForTimeout(600); const m = await p.hand();
-    await p.right(); await p.waitForTimeout(80); const h = await p.house();
+    await p.right(); await p.waitForTimeout(80); const h = await p.house() || await p.valg(); if (await p.valg()) await p.right();
     await p.keyboard.press('h'); await p.waitForTimeout(80); const g = await p.fun();
     await p.mouse.down({ button: 'right' }); await p.waitForURL(ROOT + 'index.html', { timeout: 5000 }).catch(() => {}); await p.mouse.up({ button: 'right' });
-    ok(m === 'stor' && h && g > 0 && isHome(p), `${f}: markør ${m}, hus ${h}, konfetti ${g}, hjem ${isHome(p)}`);
+    ok(m === 'stor' && h && g > 0 && isHome(p), `${f}: markør ${m}, hus eller gemte spil ${h}, konfetti ${g}, hjem ${isHome(p)}`);
     await p.context().close();
   }
   await b.close();

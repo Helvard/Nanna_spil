@@ -7,7 +7,7 @@
 //
 // Et spil, der selv bruger Escape eller H, kalder e.preventDefault(). Ellers vises et lille hus / lidt konfetti.
 //
-//   <script src="../faelles/controller.js?v=2"></script>          almindelige spil med mus
+//   <script src="../faelles/controller.js?v=3"></script>          almindelige spil med mus
 //   <script ... data-direkte></script>                            styres med joysticket: venstreklik bliver
 //                                                                 til mellemrum, og musemarkøren skjules
 //
@@ -37,10 +37,13 @@
 
   window.controller = {
     // Joystickets udslag lige nu: x og y fra -1 til 1 (y er negativ opad).
-    get stick() {
+    // Spillet får 0, mens de gemte spil vises. De læser selv joysticket med read().
+    get stick() { return window.gemteSpil?.aaben ? { x: 0, y: 0 } : this.read(); },
+    read() {
       const p = pad();
       return p ? { x: bend(p.axes[0]), y: bend(p.axes[1]) } : { x: 0, y: 0 };
     },
+    direct,
     // Har computeren nogensinde haft controlleren i? Så vises joystick og knap i stedet for taster.
     get known() { return known; },
   };
@@ -144,7 +147,8 @@
     if (!short) return;                                   // hun fortrød: bliv i spillet
     const used = key('keydown', 'Escape', 27);
     key('keyup', 'Escape', 27);
-    if (!used && !atHome) { showHouse(false); timers.push(setTimeout(hideHouse, 900)); }
+    // Spil med gemte spil viser dem i stedet (gemte-spil.js). Der er huset også
+    if (!used && !atHome && !window.gemteSpil?.klar) { showHouse(false); timers.push(setTimeout(hideHouse, 900)); }
   }
   function clearTimers() { timers.forEach(clearTimeout); timers = []; }
   function hideHouse() { clearTimers(); if (house) { house.remove(); house = null; } }

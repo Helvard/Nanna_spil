@@ -4,7 +4,8 @@
 import { WORLD } from './world.js';
 
 // Stave-land gemmer for sig selv, så de to verdener ikke blander fremskridt.
-const KEY = WORLD === 'stave' ? 'stavespil-v1' : 'regnespil-v2';
+// Hvilket af de tre gemte spil det er, bestemmer faelles/gemte-spil.js.
+const KEY = window.gemteSpil?.noegle || (WORLD === 'stave' ? 'stavespil-v1' : 'regnespil-v2');
 export const DESTINATIONS_PER_ZONE = 5;
 
 // Rækkefølgen af zoner på hovedkortet. built = om zonen findes i spillet endnu.

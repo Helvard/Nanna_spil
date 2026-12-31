@@ -10,7 +10,17 @@
     body { display: flex; align-items: center; justify-content: center; }
     #game-container canvas { display: block; }
   </style>
-  <script src="../faelles/controller.js?v=2" data-direkte></script>
+  <script src="../faelles/controller.js?v=3" data-direkte></script>
+  <script src="../faelles/gemte-spil.js?v=1"></script>
+  <script>
+    // Kortet viser bilens farve og hjerterne.
+    gemteSpil.start({
+      noegle: 'koerespil-v1',
+      hjoerne: 'bund',
+      beskriv: (d) => (d.hearts || d.taskIndex || d.wheels ? { bil: { blue: '#4a9ae8', red: '#f0604a', green: '#5cbf62', yellow: '#f7c83c' }[d.color] || '#4a9ae8', ikon: 'hjerte', tal: d.hearts } : null),
+      pause: (on) => { const l = window.koerespil?.loop; if (l) { if (on) l.sleep(); else l.wake(); } },
+    });
+  </script>
 </head>
 <body>
 <div id="game-container"></div>
@@ -19,7 +29,7 @@
   // Serveren gemmer .js og billeder i et år. Derfor får alle spillets filer et versionsnummer
   // på adressen, så en ny version altid hentes. Hæv VERSION ved hver ændring.
   // Nye kodefiler skal også stå i MODULES.
-  window.KORESPIL_VERSION = '2026-12-31-2';
+  window.KORESPIL_VERSION = '2026-12-31-3';
   (function () {
     const MODULES = [
       'game.js',

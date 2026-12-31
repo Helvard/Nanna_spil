@@ -60,6 +60,7 @@ export default class OverworldScene extends Phaser.Scene {
     this.progress = loadProgress();
     this.sfx = new Sfx(this);
     this.entering = false;
+    window.gemteSpil?.vis(true);
 
     const W = COLS * T;
     const H = ROWS * T;
@@ -176,6 +177,7 @@ export default class OverworldScene extends Phaser.Scene {
       return;
     }
     this.entering = true;
+    window.gemteSpil?.vis(false);
     this.player.frozen = true;
     this.sfx.star();
     this.cameras.main.fadeOut(400, 0, 0, 0);

@@ -10,7 +10,23 @@
     body { display: flex; align-items: center; justify-content: center; }
     #game-container canvas { display: block; image-rendering: pixelated; }
   </style>
-  <script src="../faelles/controller.js?v=2" data-direkte></script>
+  <script src="../faelles/controller.js?v=3" data-direkte></script>
+  <script src="../faelles/gemte-spil.js?v=1"></script>
+  <script>
+    // Regneland og Staveland har hver deres tre gemte spil. Kortet viser et flag pr. land.
+    (function () {
+      const stave = new URLSearchParams(location.search).get('verden') === 'stave';
+      const lande = stave ? ['bogstav', 'forlyd', 'ord'] : ['plus', 'minus', 'blandet', 'storplus'];
+      gemteSpil.start({
+        noegle: stave ? 'stavespil-v1' : 'regnespil-v2',
+        beskriv: (d) => {
+          const dele = lande.map((id) => (d.zones?.[id]?.cleared || []).filter(Boolean).length / 5);
+          return dele.some(Boolean) ? { ikon: 'flag', dele } : null;
+        },
+        pause: (on) => { const l = window.regnespil?.loop; if (l) { if (on) l.sleep(); else l.wake(); } },
+      });
+    })();
+  </script>
 </head>
 <body>
 <div id="game-container"></div>
@@ -18,7 +34,7 @@
 <script>
   // Serveren gemmer .js i et år. Derfor får alle spillets kodefiler et versionsnummer på adressen.
   // Hæv VERSION ved hver ændring. Nye kodefiler skal også stå i MODULES.
-  window.REGNESPIL_VERSION = '2026-12-31-1';
+  window.REGNESPIL_VERSION = '2026-12-31-2';
   (function () {
     const MODULES = [
       'game.js',
