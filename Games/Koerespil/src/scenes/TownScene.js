@@ -172,7 +172,7 @@ export default class TownScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-SPACE', press);
     this.input.keyboard.on('keydown-ENTER', press);
     // H dytter med hornet. M slår musikken til og fra.
-    this.input.keyboard.on('keydown-H', () => this.honk());
+    this.input.keyboard.on('keydown-H', (e) => { e.preventDefault(); this.honk(); });
     this.input.keyboard.on('keydown-M', () => {
       if (!this.music) return;
       if (this.music.isPlaying) this.music.pause(); else this.music.resume();

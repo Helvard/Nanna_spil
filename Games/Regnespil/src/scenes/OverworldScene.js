@@ -228,6 +228,6 @@ export default class OverworldScene extends Phaser.Scene {
     const d = this.doorAt(this.player);
     this.player.showHint(!!(d && d.open));
     // Går hun op mod en åben dør, går hun bare ind.
-    if (d && d.open && this.player.cursors.up.isDown) this.tryEnter();
+    if (d && d.open && this.player.pushingUp) this.tryEnter();
   }
 }

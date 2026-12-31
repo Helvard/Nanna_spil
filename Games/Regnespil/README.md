@@ -47,12 +47,18 @@ der skal væk og fodre med resten. Senere er der lidt flere æbler, end der skal
 | --- | --- |
 | Piletaster | Gå (op mod en åben dør = gå ind) |
 | Mellemrum / Enter | Gør noget, hvor hun står. En lille mellemrumstast vises over hovedet, når der er noget at gøre |
+| Esc | Fra en zone tilbage til hovedkortet |
+| H | Figuren hopper |
 | M | Lyd til/fra |
 | F9 | Forældre: klar alle destinationer i zonen (på hovedkortet: i den næste uklarede zone) |
 | Shift + F10 | Forældre: nulstil alt fremskridt |
 
 Fremskridt gemmes i browserens `localStorage` (nøgle `regnespil-v2`). Kører kiosk-Chromium
 i incognito, forsvinder det ved genstart.
+
+Controlleren virker også: joystick = gå, knap 1 = mellemrum, knap 2 = Esc, joystick-klik = H (se `pico/controller/README.md`).
+
+Serveren gemmer `.js` i et år. **Hæv `REGNESPIL_VERSION` i `index.html` ved hver ændring**, og skriv nye kodefiler på listen `MODULES`.
 
 ## Filer
 

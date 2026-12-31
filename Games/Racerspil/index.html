@@ -16,10 +16,42 @@
     }
     #game-container canvas { display: block; }
   </style>
+  <script src="../faelles/controller.js?v=1"></script>
 </head>
 <body>
 <div id="game-container"></div>
 <script src="https://cdn.jsdelivr.net/npm/phaser@3.87.0/dist/phaser.min.js"></script>
-<script type="module" src="game.js"></script>
+<script>
+  // Serveren gemmer .js i et år. Derfor får alle spillets kodefiler et versionsnummer på adressen.
+  // Hæv VERSION ved hver ændring. Nye kodefiler skal også stå i MODULES.
+  window.RACERSPIL_VERSION = '2026-12-31-1';
+  (function () {
+    const MODULES = [
+      'game.js',
+      'data/tileCategories.js',
+      'entities/AICar.js',
+      'entities/Car.js',
+      'scenes/BootScene.js',
+      'scenes/EditorScene.js',
+      'scenes/MenuScene.js',
+      'scenes/RaceScene.js',
+      'scenes/ResultsScene.js',
+      'systems/CollisionMap.js',
+      'systems/LapTracker.js',
+      'systems/TrackRenderer.js',
+    ];
+    const v = '?v=' + window.RACERSPIL_VERSION;
+    const imports = {};
+    for (const m of MODULES) imports[new URL(m, location.href).href] = new URL(m + v, location.href).href;
+    const map = document.createElement('script');
+    map.type = 'importmap';
+    map.textContent = JSON.stringify({ imports });
+    document.currentScript.after(map);
+    const main = document.createElement('script');
+    main.type = 'module';
+    main.src = 'game.js' + v;
+    map.after(main);
+  })();
+</script>
 </body>
 </html>

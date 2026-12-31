@@ -65,6 +65,10 @@ export default class Sfx {
       this.tone(f, { start: i * 0.12, dur: 0.25, type: 'square', vol: 0.05 }));
   }
 
+  boing() {
+    this.tone(280, { dur: 0.18, type: 'triangle', vol: 0.12, slideTo: 720 });
+  }
+
   bump() {
     this.tone(140, { dur: 0.06, type: 'sine', vol: 0.08, slideTo: 90 });
   }

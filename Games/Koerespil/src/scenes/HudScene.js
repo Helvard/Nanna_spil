@@ -6,6 +6,9 @@ import { CARGO } from './TownScene.js';
 
 const MAX_PRICE = 6;
 
+// Hjælpen viser controllerens knap, når den har været i brug, og ellers tasten.
+const OK_KEY = () => (window.controller.known ? 'ctrl_button' : 'key_space');
+
 const PANEL_W = 150;
 const PANEL_H = 58;
 
@@ -59,16 +62,16 @@ export default class HudScene extends Phaser.Scene {
     for (let i = 0; i < MAX_PRICE; i++) this.priceHearts.push(this.add.image(0, 24, 'heart', 4).setScale(1.4));
     this.shop.add([sbg, this.shopIcon, ...this.priceHearts]);
     this.shop.setVisible(false);
-    this.shopKey = this.add.image(w / 2, shopY + 40 + 14, 'key_space').setVisible(false);
+    this.shopKey = this.add.image(w / 2, shopY + 40 + 14, OK_KEY()).setVisible(false);
     this.tweens.add({ targets: this.shopKey, scale: 1.15, duration: 400, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
     this.panel.setVisible(false);
 
     // Mellemrumstast under skærmen, når en ny opgave venter.
-    this.keyHint = this.add.image(this.panel.x, this.panel.y + PANEL_H / 2 + 16, 'key_space').setVisible(false);
+    this.keyHint = this.add.image(this.panel.x, this.panel.y + PANEL_H / 2 + 16, OK_KEY()).setVisible(false);
     this.tweens.add({ targets: this.keyHint, scale: 1.15, duration: 400, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
 
     // Første gang: piletasterne vises og vipper, indtil hun giver gas.
-    this.arrowsHint = this.add.image(w / 2, this.scale.height - 50, 'key_arrows').setScale(1.5).setVisible(false);
+    this.arrowsHint = this.add.image(w / 2, this.scale.height - 50, window.controller.known ? 'ctrl_stick' : 'key_arrows').setScale(1.5).setVisible(false);
     this.tweens.add({ targets: this.arrowsHint, y: '-=4', duration: 450, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
 
     const town = this.scene.get('Town');

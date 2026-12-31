@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prøv controlleren</title>
+  <style>
+    body { margin: 0; padding: 30px; background: #a5d66f; font: 22px Arial, sans-serif; color: #3b2a20; }
+    #felt { position: relative; width: 240px; height: 240px; border-radius: 50%; background: #fffaf0; margin: 20px 0; }
+    #prik { position: absolute; left: 95px; top: 95px; width: 50px; height: 50px; border-radius: 50%; background: #5b6675; }
+    .l { display: inline-block; padding: 10px 18px; margin-right: 10px; border-radius: 30px; background: #fffaf0; }
+    .l.til { background: #3f9a4e; color: #fff; }
+  </style>
+</head>
+<body>
+  <h1>Prøv controlleren</h1>
+  <p id="pad">Gamepad: ikke fundet. Skub joysticket helt ud til siden.</p>
+  <div id="felt"><div id="prik"></div></div>
+  <p><span class="l" id="k0">Knap 1 (venstreklik)</span><span class="l" id="k2">Knap 2 (højreklik)</span><span class="l" id="h">Joystick-klik (H)</span></p>
+  <p>Prikken skal følge joysticket: frem er opad. Gør den ikke det, så ret <code>BYT_XY</code>, <code>VEND_X</code> eller <code>VEND_Y</code> øverst i <code>code.py</code> på Picoen.</p>
+  <script>
+    const el = (i) => document.getElementById(i);
+    for (const [t, on] of [['mousedown', true], ['mouseup', false]]) addEventListener(t, (e) => el('k' + e.button)?.classList.toggle('til', on));
+    addEventListener('contextmenu', (e) => e.preventDefault());
+    addEventListener('keydown', (e) => { if (e.key === 'h') { el('h').classList.add('til'); setTimeout(() => el('h').classList.remove('til'), 400); } });
+    (function tick() {
+      const p = [...navigator.getGamepads()].find(Boolean);
+      if (p) {
+        el('pad').textContent = `Gamepad: ${p.id}  x ${p.axes[0].toFixed(2)}  y ${p.axes[1].toFixed(2)}`;
+        el('prik').style.transform = `translate(${p.axes[0] * 95}px, ${p.axes[1] * 95}px)`;
+      }
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

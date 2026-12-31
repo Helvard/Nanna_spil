@@ -1,6 +1,6 @@
-// Spiller spillet i en rigtig browser med tastaturet. Kør en server i mappen, og så: node test/play.cjs [mappe til billeder]
+// Spiller spillet i en rigtig browser med tastaturet. Kør en server i Games/ (python3 -m http.server 8123), og så: node test/play.cjs [mappe til billeder]
 const { chromium } = require('playwright');
-const out = process.argv[2], URL_ = 'http://localhost:8123/index.html?skala=';
+const out = process.argv[2], URL_ = 'http://localhost:8123/Mudderdyr/index.html?skala=';
 const errs = [];
 (async () => {
   const b = await chromium.launch();

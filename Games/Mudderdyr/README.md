@@ -9,6 +9,7 @@ Designplan og research: https://claude.ai/artifact/8RTjfnXExwggGXjYJXMCcG
 
 - Piletaster flytter markøren, mellemrum (eller Enter) vælger. Musen kan det samme
 - Esc lukker en menu eller spørger, om man vil tilbage til kortet. M slår lyden til og fra
+- Controller: joysticket flytter markøren som en mus, knap 1 vælger, knap 2 er Esc, og joystick-klik (H) får alle til at hoppe
 - Klik på et mudret dyr giver et lille plask
 
 ## Kode
@@ -23,5 +24,5 @@ Designplan og research: https://claude.ai/artifact/8RTjfnXExwggGXjYJXMCcG
 
 - Hæv `MUDDERDYR_VERSION` i `index.html`, ellers viser browseren den gamle version. Nye kodefiler skal også i `MODULES`
 - `node test/balance.mjs` lader automatiske spillere gennemføre alle baner og tjekker, at pladserne ligger rigtigt
-- `python3 -m http.server 8123` og `node test/play.cjs` spiller det i en rigtig browser (kræver Playwright)
+- `python3 -m http.server 8123` i mappen `Games` og `node test/play.cjs` spiller det i en rigtig browser (kræver Playwright)
 - `?bane=3` starter direkte på bane 3. `?skala=1` tvinger den lave opløsning, som Raspberry Pi'en får
