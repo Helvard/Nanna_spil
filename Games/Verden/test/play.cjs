@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 const DELE = ['veje', 'taster', 'mus', 'joystick', 'skaerme', 'fart'], args = process.argv.slice(2), kun = args.filter((a) => DELE.includes(a));
 const out = args.find((a) => !DELE.includes(a)), URL0 = 'http://localhost:8123/index.html', errs = [];
 const ok = (c, m) => { console.log((c ? 'ok   ' : 'FEJL ') + m); if (!c) errs.push(m); };
-const SPIL = { regne: '/Games/Regnespil/index.html', stave: '/Games/Regnespil/index.html?verden=stave', mudder: '/Games/Mudderdyr/index.html', koere: '/Games/Koerespil/index.html', vende: '/Games/Vendespil/vendespil_ipad.html', kalaha: '/Games/Kalaha/index.html' };
+const SPIL = { regne: '/Games/Regnespil/index.html', raes: '/Games/Dyreraes/index.html', stave: '/Games/Regnespil/index.html?verden=stave', mudder: '/Games/Mudderdyr/index.html', koere: '/Games/Koerespil/index.html', vende: '/Games/Vendespil/vendespil_ipad.html', kalaha: '/Games/Kalaha/index.html' };
 (async () => {
   const b = await chromium.launch();
   const open = async (size = [1024, 600], opt = {}, init) => {

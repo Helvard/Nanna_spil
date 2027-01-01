@@ -124,6 +124,14 @@ function tent(x,b){shadow(x,b,84,12);const n=8,w=132;for(let i=0;i<n;i++){const 
   path(`M${x-22} ${b} Q${x-16} ${b-44} ${x} ${b-58} Q${x+16} ${b-44} ${x+22} ${b}Z`,'#4d3862','#5f3f8f',3);
   const p=new Path2D(`M${x-80} ${b-60} Q${x-26} ${b-84} ${x} ${b-138} Q${x+26} ${b-84} ${x+80} ${b-60}Z`);c.fillStyle='#fff6fb';c.fill(p);c.save();c.clip(p);for(let i=-2;i<3;i++)poly([[x,b-140],[x+i*36-9,b-56],[x+i*36+9,b-56]],'#b27ce8');c.restore();c.strokeStyle='#5f3f8f';c.lineWidth=3;c.stroke(p);awning(x-80,b-62,160,8,10,'#ffd95c','#ff9cc2','#8f4a7a');
   line([[x,b-138],[x,b-154]],'#5f3f8f',3);poly([[x,b-155],[x+20,b-149],[x,b-143]],'#ff5f74','#8c1c30',2)}
+// Dyreræs: startporten med en pokal på, en racerbil under og en stabel dæk
+function raes(x,b){shadow(x,b,62,11);
+  for(const s of[-1,1]){line([[x+s*44,b],[x+s*44,b-86]],'#4a3428',11);line([[x+s*44,b],[x+s*44,b-86]],'#fff6e0',6.5)}
+  rr(x-54,b-100,108,30,7,'#fff','#4a3428',3);clip(()=>c.roundRect(x-52.5,b-98.5,105,27,6),()=>{for(let i=0;i<10;i++)for(let j=0;j<3;j++)if((i+j)%2)rr(x-53+i*10.6,b-99+j*9.4,10.6,9.4,0,'#3a3444')});rr(x-54,b-100,108,30,7,null,'#4a3428',3);
+  const k='#a8741a',y=b-110;for(const s of[-1,1]){c.beginPath();c.ellipse(x+s*14,y-14,7,8,0,0,TAU);paint(null,k,6);paint(null,'#ffd23e',2.6)}
+  rr(x-4,y,8,9,2,'#e0a52a',k,2);rr(x-13,y+7,26,8,3,'#8a5a3a','#4a3428',2.2);path(`M${x-15} ${y-26} L${x+15} ${y-26} Q${x+15} ${y+3} ${x} ${y+3} Q${x-15} ${y+3} ${x-15} ${y-26}Z`,'#ffd23e',k,2.6);el(x-7,y-16,2.6,6,'rgba(255,255,255,.7)');
+  at(x-2,b-28,.64,()=>car('#ff6f9c'));
+  for(const[dx,dy]of[[0,0],[0,-11],[0,-22]])rr(x+27+dx,b-13+dy,26,12,5,'#4d4856','#2a2630',2.2)}
 const pyr=(x,y,s)=>{poly([[x,y-s],[x+s,y],[x-s,y]],'#f2c46d','#8a5a24',3);poly([[x,y-s],[x+s,y],[x+s*.3,y]],'#d59b48');poly([[x,y-s],[x+s,y],[x-s,y]],null,'#8a5a24',3);for(let i=1;i<4;i++)line([[x-s*i/4+3,y-s+s*i/4],[x+s*i/4-3,y-s+s*i/4]],'rgba(140,85,30,.35)',2)};
 const card=(x,y,rot,back)=>at(x,y,1,()=>{rr(-19,-24,42,54,7,'rgba(60,40,70,.22)');rr(-21,-27,42,54,7,back?'#5cb8ee':'#fffdf6','#4a3a6a',2.8);if(back){rr(-16,-22,32,44,4,null,'rgba(255,255,255,.8)',2.2);c.fillStyle='#fff';c.font='900 27px "DejaVu Sans", sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('?',0,2)}else at(0,3,.52,()=>dyr('cat'))},rot);
 
@@ -133,6 +141,7 @@ const dyr=(t,mood)=>{animal(c,t);for(const s of[-1,1]){if(mood==='glad'){c.begin
 // box = det felt, tegningen fylder [x, y, bredde, højde].
 export const TING=[
   {id:'regne',y:222,box:[70,40,192,190],tegn(){regne(166,222)}},
+  {id:'raes',y:222,box:[278,78,118,154],tegn(){raes(336,222)}},
   {id:'hjem',y:222,box:[396,60,168,168],tegn(){home(480,222)}},
   {id:'stave',y:222,box:[678,66,230,166],tegn(){stave(796,222);block(700,206,.95,'N','#b48cf0',-.08);block(890,208,.95,'B','#ff9f6b',.06);block(888,177,.85,'S','#5cc48a',-.1)}},
   {id:'mudder',y:392,box:[26,300,188,100],tegn(){
@@ -152,8 +161,8 @@ export const TING=[
 ];
 const plante=(n,x,y,s=1,i=0)=>{const r=(n==='tree'?[-36,-68,72,78]:n==='palm'?[-44,-92,100,104]:[-28,-32,56,44]).map((v)=>v*s);
   TING.push({id:n,y,box:[x+r[0],y+r[1],r[2],r[3]],tegn(){deco(n,x,y,i,s)}})};
-for(const[x,y,s]of[[28,70,1],[330,84,1.05],[372,196,.8],[640,80,1],[936,78,1],[606,200,.8],[478,414,.85]])plante('tree',x,y,s);
-for(const[x,y,s]of[[318,206,1],[30,236,1],[22,520,.9],[484,532,.9],[938,524,.9]])plante('bush',x,y,s);
+for(const[x,y,s]of[[28,70,1],[640,80,1],[936,78,1],[606,200,.8],[478,414,.85]])plante('tree',x,y,s);
+for(const[x,y,s]of[[30,236,1],[22,520,.9],[484,532,.9],[938,524,.9]])plante('bush',x,y,s);
 plante('palm',930,436,1.05);plante('palm',936,474,.7);plante('mushroom',268,530,.9,1);
 TING.sort((a,b)=>a.y-b.y);
 
@@ -171,7 +180,7 @@ export function jord(g,x0,y0,w,h){
   drawRoads(c,VEJE,th,.86);
   for(let i=0;i<46;i++){const p=VEJE[i%4],q=p[Math.floor(R()*p.length)];el(q[0]+(R()-.5)*34,q[1]+(R()-.5)*34,1.6+R()*2.4,1.2+R()*1.6,th.edge)}
   for(const[x,y]of[[300,130],[400,110],[570,110],[340,320],[480,330],[180,310],[790,300],[660,310],[30,320],[930,300],[420,524],[640,524]])deco('tuft',x,y);
-  [[290,170,0],[655,140,3],[385,130,1],[590,140,2],[330,305,3],[470,300,0],[640,300,1],[180,335,4],[300,440,2],[340,524,0],[540,524,3],[800,524,1],[100,526,2],[20,290,1],[770,320,3]].forEach(([x,y,n])=>deco('flower',x,y,n));
+  [[655,140,3],[590,140,2],[330,305,3],[470,300,0],[640,300,1],[180,335,4],[300,440,2],[340,524,0],[540,524,3],[800,524,1],[100,526,2],[20,290,1],[770,320,3]].forEach(([x,y,n])=>deco('flower',x,y,n));
   // uden for verdenen: træer og blomster i kanten
   const ude=[];for(let i=0;i<60;i++){const x=-280+R()*1520,y=-140+R()*860,n=['tree','bush','flower','tuft'][i%4];if(x>-45&&x<1005&&y>-6&&y<(n==='tree'?628:575))continue;ude.push([n,x,y,i])}
   ude.sort((a,b)=>a[2]-b[2]).forEach((d)=>deco(...d));

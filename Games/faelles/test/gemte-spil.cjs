@@ -1,6 +1,6 @@
-// Prøver de tre gemte spil i alle seks spil med mus, taster og et efterlignet joystick.
+// Prøver de tre gemte spil i alle syv spil med mus, taster og et efterlignet joystick.
 // Kør en server i roden (python3 -m http.server 8124), og så: node Games/faelles/test/gemte-spil.cjs [mappe til billeder]
-// Tilføj regne, stave, koere, mudder, kalaha eller vende for kun at køre en del.
+// Tilføj regne, stave, koere, raes, mudder, kalaha eller vende for kun at køre en del.
 const { chromium } = require('playwright');
 const zone = (n) => ({ cleared: [0, 1, 2, 3, 4].map((i) => i < n), celebrated: false });
 const SPIL = {
@@ -10,6 +10,8 @@ const SPIL = {
     klar: () => window.regnespil?.scene.isActive('Overworld'), se: () => regnespil.scene.getScene('Overworld').progress.zones.bogstav.cleared.filter(Boolean).length, ny: 0, gl: 5 },
   koere: { url: 'Koerespil/index.html', k: 'koerespil-v1', direkte: true, gem: { hearts: 7, taskIndex: 9, wheels: true, trailer: true, lights: false, deco: 1, color: 'red' },
     klar: () => window.koerespil?.scene.getScene('Town')?.phase === 'offer' || koerespil.scene.getScene('Town')?.phase === 'garage', se: () => koerespil.scene.getScene('Town').save.hearts, ny: 0, gl: 7 },
+  raes: { url: 'Dyreraes/index.html?skala=1', k: 'dyreraes-v1', direkte: true, gem: { runs: 4, cups: [1, 2, 0, 0, 0, 0, 0, 0], coins: 7, color: 1, mute: true },
+    klar: () => window.dyreraes?.scene.isActive('Map') && dyreraes.scene.getScene('Map').t > 0.4, se: () => dyreraes.scene.getScene('Map').items.filter((q) => q.open && !q.garage).length, ny: 1, gl: 3 },
   mudder: { url: 'Mudderdyr/index.html?skala=1', k: 'mudderdyr-v1', gem: { stars: [3, 2, 1, 0, 0, 0], found: ['pig', 'mouse'], mute: true, low: false },
     klar: () => window.mudderdyr?.scene.isActive('Map'), se: () => mudderdyr.scene.getScene('Map').open, ny: 0, gl: 3 },
   kalaha: { url: 'Kalaha/index.html', k: 'kalaha-v2', gem: { mute: true, level: 3, streak: 1 }, klar: () => !!window.kalaha, se: () => kalaha.save.level, ny: 1, gl: 3 },

@@ -4,6 +4,7 @@ export const W = 960, H = 540;
 // Stederne, hun kan gå ind. (x, y) er ringen foran døren. Et nyt spil kræver en linje her og en tegning i tegn.js.
 export const STEDER = [
   { id: 'regne', x: 166, y: 252, url: '../Regnespil/index.html' },
+  { id: 'raes', x: 336, y: 252, url: '../Dyreraes/index.html' },
   { id: 'stave', x: 796, y: 252, url: '../Regnespil/index.html?verden=stave' },
   { id: 'mudder', x: 122, y: 482, url: '../Mudderdyr/index.html' },
   { id: 'koere', x: 322, y: 482, url: '../Koerespil/index.html' },
@@ -15,14 +16,14 @@ export const START = { x: 480, y: 250 };         // foran sit eget hus
 
 // Steder, hvor fødderne ikke kan være: [x, y, bredde, højde]. Husene går langt op, så hun ikke kan gemme sig bag dem.
 const FAST = [
-  [84, 60, 166, 166], [418, 92, 124, 134], [682, 80, 254, 142],
+  [84, 60, 166, 166], [284, 108, 104, 118], [418, 92, 124, 134], [682, 80, 254, 142],
   [280, 275, 168, 166], [390, 424, 72, 44], [520, 292, 172, 152], [728, 322, 232, 130],
   [34, 300, 6, 94], [201, 300, 6, 94],
   // dyrene
   [254, 216, 28, 14], [910, 218, 30, 14], [74, 420, 30, 14], [136, 422, 30, 14], [196, 440, 32, 14], [758, 426, 36, 14],
   // træer, buske og svamp
-  ...[[28, 70], [330, 84], [372, 196], [640, 80], [936, 78], [606, 200], [478, 414], [54, 204]].map(([x, y]) => [x - 12, y - 8, 24, 11]),
-  ...[[318, 206], [30, 236], [22, 520], [484, 532], [938, 524]].map(([x, y]) => [x - 22, y - 9, 44, 12]),
+  ...[[28, 70], [640, 80], [936, 78], [606, 200], [478, 414], [54, 204]].map(([x, y]) => [x - 12, y - 8, 24, 11]),
+  ...[[30, 236], [22, 520], [484, 532], [938, 524]].map(([x, y]) => [x - 22, y - 9, 44, 12]),
   [260, 525, 16, 8],
 ];
 const BRED = 10, DYB = 3;                        // hvor meget plads hendes fødder fylder
