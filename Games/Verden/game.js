@@ -5,7 +5,7 @@ import { lyd, vaek, skiftLyd } from './src/lyd.js';
 
 const FART = 165;                                // hendes fart, i verdenens mål pr. sekund
 const HUSK = 'verden-sidst';                     // hvilket spil hun kom fra
-const DOER = { regne: 222, stave: 222, mudder: 452, koere: 446, vende: 446, kalaha: 446 };
+const DOER = { regne: 222, raes: 222, stave: 222, mudder: 452, koere: 446, vende: 446, kalaha: 446 };
 
 // ---------- Lærredet: jord og huse bagest, alt levende forrest ----------
 const bag = document.getElementById('bag'), spil = document.getElementById('spil');

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Dyreræs</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; background: #6fae5c; overflow: hidden; touch-action: none; }
+    #game-container { height: 100%; }
+    #game-container canvas { display: block; }
+  </style>
+  <script src="../faelles/controller.js?v=4" data-direkte></script>
+  <script src="../faelles/gemte-spil.js?v=1"></script>
+  <script>
+    // Kortet viser hendes bil og antallet af pokaler. Lyd og lav opløsning følger med over i et nyt spil.
+    gemteSpil.start({
+      noegle: 'dyreraes-v1',
+      arv: ['mute', 'low', 'steered'],
+      beskriv: (d) => (d.runs ? { ikon: 'stjerne', tal: d.cups.filter(Boolean).length, bil: ['#ff6f9c', '#4a9ae8', '#a873d8', '#5cbf62', '#f7c83c', '#f0604a', '#37c2b4'][d.color] } : null),
+      pause: (on) => { const l = window.dyreraes?.loop; if (l) { if (on) l.sleep(); else l.wake(); } },
+    });
+  </script>
+</head>
+<body>
+<div id="game-container"></div>
+<script src="../Mudderdyr/vendor/phaser.min.js"></script>
+<script>
+  // Serveren gemmer .js i et år. Derfor får alle spillets filer et versionsnummer på adressen.
+  // Hæv VERSION ved hver ændring, også i de filer fra de andre spil, der lånes fra. Nye kodefiler skal også stå i MODULES.
+  window.DYRERAES_VERSION = '2027-01-01-1';
+  (function () {
+    const MODULES = ['game.js', 'src/data.js', 'src/track.js', 'src/sim.js', 'src/art.js', 'src/ground.js', 'src/ui.js', 'src/save.js', 'src/sfx.js',
+      'src/scenes/MapScene.js', 'src/scenes/GarageScene.js', 'src/scenes/RaceScene.js',
+      '../Koerespil/src/art/pen.js', '../Koerespil/src/systems/touch.js', '../Mudderdyr/src/ground.js', '../Mudderdyr/src/data.js', '../Mudderdyr/src/art.js',
+      '../Verden/src/tegn.js', '../Kalaha/src/art.js'];
+    const v = '?v=dyreraes-' + window.DYRERAES_VERSION;
+    const imports = {};
+    for (const m of MODULES) { const u = new URL(m, location.href).href; imports[u] = u + v; }
+    const map = document.createElement('script');
+    map.type = 'importmap';
+    map.textContent = JSON.stringify({ imports });
+    document.currentScript.after(map);
+    const main = document.createElement('script');
+    main.type = 'module';
+    main.src = 'game.js' + v;
+    map.after(main);
+  })();
+</script>
+</body>
+</html>
